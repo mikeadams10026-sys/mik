@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complant Technologies | Innovation for Everyone</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #071426;
+  color: white;
+  line-height: 1.6;
+}
+
+header {
+  background: #0c1d35;
+  padding: 20px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.logo {
+  color: #f5c542;
+  font-size: 23px;
+  font-weight: bold;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin: 10px;
+}
+
+nav a:hover {
+  color: #f5c542;
+}
+
+.hero {
+  text-align: center;
+  padding: 110px 20px;
+  background: linear-gradient(135deg, #071426, #17365d);
+}
+
+.hero h1 {
+  font-size: clamp(35px, 6vw, 60px);
+  margin-bottom: 20px;
+}
+
+.gold {
+  color: #f5c542;
+}
+
+.hero p {
+  max-width: 650px;
+  margin: auto auto 30px;
+}
+
+.button {
+  display: inline-block;
+  background: #f5c542;
+  color: #071426;
+  padding: 13px 25px;
+  border-radius: 7px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+section {
+  padding: 70px 7%;
+}
+
+h2 {
+  text-align: center;
+  color: #f5c542;
+  font-size: 32px;
+  margin-bottom: 25px;
+}
+
+.about {
+  max-width: 850px;
+  margin: auto;
+  text-align: center;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 22px;
+}
+
+.card {
+  background: #102744;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #29496c;
+}
+
+.card h3 {
+  color: #f5c542;
+  margin-bottom: 12px;
+}
+
+.card p {
+  color: #d4deeb;
+}
+
+.contact {
+  text-align: center;
+  background: #0c1d35;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #b9c7d9;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">COMPLANT TECHNOLOGIES</div>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <h1>Building the <span class="gold">Future</span> with Technology</h1>
+
+  <p>
+    We develop applications, create intelligent AI solutions,
+    build digital platforms and bring robotics technology closer to everyone.
+  </p>
+
+  <a href="#services" class="button">Explore Our Services</a>
+</section>
+
+<section id="about">
+  <div class="about">
+    <h2>Who We Are</h2>
+
+    <p>
+      Complant Technologies is a technology company with a vision
+      to make technology simple, accessible and useful for everyone.
+      We provide innovative solutions for individuals, businesses,
+      schools and organisations in Ghana and beyond.
+    </p>
+  </div>
+</section>
+
+<section id="services">
+  <h2>Our Services</h2>
+
+  <div class="cards">
+
+    <div class="card">
+      <h3>Website Development</h3>
+      <p>We create professional websites for businesses and organisations.</p>
+    </div>
+
+    <div class="card">
+      <h3>Mobile Applications</h3>
+      <p>We develop useful mobile applications for everyday needs.</p>
+    </div>
+
+    <div class="card">
+      <h3>Artificial Intelligence</h3>
+      <p>We build AI chatbots and intelligent digital solutions.</p>
+    </div>
+
+    <div class="card">
+      <h3>Robotics</h3>
+      <p>We explore and provide innovative robotics technology.</p>
+    </div>
+
+    <div class="card">
+      <h3>Custom Software</h3>
+      <p>We develop software designed around your business needs.</p>
+    </div>
+
+    <div class="card">
+      <h3>Digital Platforms</h3>
+      <p>We build digital platforms that connect people and businesses.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <h2>Let's Work Together</h2>
+  <p>Have a technology project? We would love to hear from you.</p>
+  <br>
+  <a href="mailto:info@complanttechnologies.com" class="button">
+    Contact Us
+  </a>
+</section>
+
+<footer>
+  © <span id="year"></span> Complant Technologies. All rights reserved.
+</footer>
+
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
