@@ -1,37 +1,10 @@
-
-const http = require("http");
-
-const PORT = process.env.PORT || 10000;
-
-const server = http.createServer((req, res) => {
-  res.writeHead(200, { "Content-Type": "text/html" });
-
-  res.end(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>Complant Technologies</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <style>
-          body {
-            background: #071426;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 80px 20px;
-          }
-          h1 { color: #f5c542; }
-          p { font-size: 18px; }
-        </style>
-      </head>
-      <body>
-        <h1>Welcome to Complant Technologies</h1>
-        <p>Your application is running successfully!</p>
-      </body>
-    </html>
-  `);
-});
-
-server.listen(PORT, "0.0.0.0", () => {
-  console.log("Server running on port " + PORT);
-});
+{
+  "name": "complant-technologies",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Complant Technologies website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
