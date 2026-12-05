@@ -17,8 +17,37 @@ const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
 const mediaJobs = new Map();
 
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "";
+const OWNER_SESSION_SECRET = crypto.randomBytes(32);
+function safeEqualText(left, right) {
+  const a = Buffer.from(String(left || ""), "utf8");
+  const b = Buffer.from(String(right || ""), "utf8");
+  return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+}
+function createOwnerSession() {
+  const payload = Buffer.from(JSON.stringify({ role: "owner", name: "Ona Wahab", exp: Date.now() + 12 * 60 * 60 * 1000 })).toString("base64url");
+  const signature = crypto.createHmac("sha256", OWNER_SESSION_SECRET).update(payload).digest("base64url");
+  return "cmp_owner_" + payload + "." + signature;
+}
+function verifyOwnerSession(token) {
+  if (typeof token !== "string" || !token.startsWith("cmp_owner_")) return false;
+  const parts = token.slice("cmp_owner_".length).split(".");
+  if (parts.length !== 2) return false;
+  const expected = crypto.createHmac("sha256", OWNER_SESSION_SECRET).update(parts[0]).digest();
+  const actual = Buffer.from(parts[1], "base64url");
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    return payload.role === "owner" && Number(payload.exp) > Date.now();
+  } catch (_) { return false; }
+}
+function ownerTokenFromRequest(req) {
+  return String(req.headers["x-complant-owner-session"] || "");
+}
+
+
 function sendJson(res, status, data) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Complant-Owner-Session", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
   res.end(JSON.stringify(data));
 }
 function ip(req) { return (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").toString().split(",")[0].trim(); }
@@ -67,10 +96,10 @@ function checkKey(token) {
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return false;
   try { return JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")).exp > Date.now(); } catch (_) { return false; }
 }
-async function askProvider(body, res, forceStream) {
+async function askProvider(body, res, forceStream, verifiedOwner) {
   if (!PROVIDER_KEY) return sendJson(res, 503, { error: "Complant AI needs a provider key. Add GROQ_API_KEY or OPENAI_API_KEY in the Render environment settings." });
   let messages; try { messages = cleanMessages(body.messages); } catch (e) { return sendJson(res, 400, { error: e.message }); }
-  const profileNote = body.profile === "owner" ? " The current user selected the owner profile and wants to be addressed as Owner Wahab. Address them respectfully as Owner Wahab when natural. This profile choice is a display preference only; it does not grant administrative privileges or bypass authentication." : "";
+  const profileNote = verifiedOwner ? " The current user has a valid owner session and should be addressed as Ona Wahab when natural." : "";
   const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
   ["temperature", "top_p", "max_tokens", "max_completion_tokens", "frequency_penalty", "presence_penalty"].forEach(k => { if (typeof body[k] === "number" && Number.isFinite(body[k])) payload[k] = body[k]; });
   let upstream;
@@ -158,7 +187,18 @@ function staticFile(res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   let pathname = "/"; try { pathname = new URL(req.url, "http://localhost").pathname; } catch (_) {}
-  if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" }); return res.end(); }
+  if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Complant-Owner-Session", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" }); return res.end(); }
+  if (req.method === "POST" && pathname === "/api/owner-login") {
+    if (!OWNER_PASSWORD) return sendJson(res, 503, { error: "Owner login is not configured yet. Add OWNER_PASSWORD in the Render environment settings." });
+    if (!rate("owner-login:" + ip(req), 5, 15 * 60 * 1000)) return sendJson(res, 429, { error: "Too many login attempts. Please wait 15 minutes and try again." });
+    let body; try { body = await readJson(req, 4000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    if (!safeEqualText(body.password, OWNER_PASSWORD)) return sendJson(res, 401, { error: "That owner password is not correct. Please try again." });
+    return sendJson(res, 200, { token: createOwnerSession(), expiresInHours: 12, owner: "Ona Wahab" });
+  }
+  if (req.method === "GET" && pathname === "/api/owner-session") {
+    const valid = verifyOwnerSession(ownerTokenFromRequest(req));
+    return sendJson(res, valid ? 200 : 401, valid ? { owner: true, name: "Ona Wahab" } : { owner: false });
+  }
   if (req.method === "GET" && pathname === "/api/status") return sendJson(res, 200, { name: "Complant AI", ready: Boolean(PROVIDER_KEY), apiKeysEnabled: Boolean(KEY_SECRET), model: AI_MODEL, mediaReady: Boolean(FAL_KEY) });
   if (req.method === "POST" && pathname === "/api/keys") {
     if (!KEY_SECRET) return sendJson(res, 503, { error: "Add an AI provider key to Render before creating API keys." });
@@ -178,7 +218,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && pathname === "/api/chat") {
     if (!rate("chat:" + ip(req), 30, 60000)) return sendJson(res, 429, { error: "Too many messages. Please wait a minute and try again." });
     let body; try { body = await readJson(req, 100000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
-    return askProvider(body, res, true);
+    return askProvider(body, res, true, verifyOwnerSession(ownerTokenFromRequest(req)));
   }
   if (req.method === "POST" && pathname === "/v1/chat/completions") {
     const auth = String(req.headers.authorization || ""); const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
