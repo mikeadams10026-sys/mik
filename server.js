@@ -5,8 +5,9 @@ const crypto = require("crypto");
 
 const PORT = process.env.PORT || 10000;
 const PUBLIC_DIR = path.join(__dirname, "public");
-const PROVIDER_KEY = process.env.AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || "";
-const IS_GROQ = Boolean(process.env.GROQ_API_KEY) && !process.env.AI_BASE_URL;
+const AI_PROVIDER = String(process.env.AI_PROVIDER || "").trim().toLowerCase();
+const IS_GROQ = AI_PROVIDER === "groq" || (!AI_PROVIDER && Boolean(process.env.GROQ_API_KEY) && !process.env.AI_BASE_URL);
+const PROVIDER_KEY = AI_PROVIDER === "openai" ? (process.env.OPENAI_API_KEY || process.env.AI_API_KEY || "") : AI_PROVIDER === "groq" ? (process.env.GROQ_API_KEY || process.env.AI_API_KEY || "") : (process.env.AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || "");
 const AI_BASE_URL = (process.env.AI_BASE_URL || (IS_GROQ ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
 const AI_MODEL = process.env.AI_MODEL || (IS_GROQ ? "openai/gpt-oss-120b" : "gpt-4o-mini");
 const KEY_SECRET = process.env.API_KEY_SECRET || PROVIDER_KEY;
@@ -100,7 +101,8 @@ async function askProvider(body, res, forceStream, verifiedOwner) {
   if (!PROVIDER_KEY) return sendJson(res, 503, { error: "Complant AI needs a provider key. Add GROQ_API_KEY or OPENAI_API_KEY in the Render environment settings." });
   let messages; try { messages = cleanMessages(body.messages); } catch (e) { return sendJson(res, 400, { error: e.message }); }
   const profileNote = verifiedOwner ? " The current user has a valid owner session and should be addressed as Ona Wahab when natural." : "";
-  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
+  const thinkNote = body.think === true ? " For this response, take extra care to interpret the request, check assumptions, compare relevant options, and give a well-structured, accurate answer. Do not expose private internal reasoning; present the useful conclusion and key supporting steps." : "";
+  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote + thinkNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
   ["temperature", "top_p", "max_tokens", "max_completion_tokens", "frequency_penalty", "presence_penalty"].forEach(k => { if (typeof body[k] === "number" && Number.isFinite(body[k])) payload[k] = body[k]; });
   let upstream;
   try { upstream = await fetch(AI_BASE_URL + "/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + PROVIDER_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(120000) }); }
