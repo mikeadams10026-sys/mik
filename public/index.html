@@ -57,6 +57,40 @@
 .think-toggle:hover{border-color:#bba36a}
 .think-toggle.active{background:#e3c77e;color:#1b1914;border-color:#e3c77e;box-shadow:0 0 0 2px #e3c77e22}
 @media(max-width:640px){.upgrade-shell{padding:26px 15px 44px}.upgrade-grid{grid-template-columns:1fr}.upgrade-card{min-height:0}.upgrade-heading h1{font-size:31px}.think-toggle{padding:7px 9px}}
+
+/* Christmas edition: evergreen, cranberry, warm lights and subtle snowfall */
+body{background:radial-gradient(ellipse at 12% 0%,#173327 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#351c24 0,transparent 42%),#100f10}
+.app{background:transparent}
+.side{background:linear-gradient(180deg,#141d19,#171516 68%);border-right-color:#33483a}
+.top{background:linear-gradient(90deg,#151d18e8,#201719e8);border-bottom-color:#4a3a2c}
+body:before{content:"";position:fixed;z-index:25;pointer-events:none;top:0;left:0;right:0;height:7px;background:linear-gradient(90deg,#173d2c 0 27%,#9e3030 27% 29%,#d9b76a 29% 32%,#173d2c 32% 62%,#a33333 62% 64%,#d9b76a 64% 67%,#173d2c 67%);box-shadow:0 2px 12px #0008}
+body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 0 0;opacity:.18;background-image:radial-gradient(2px 2px at 18px 30px,#fff 98%,transparent),radial-gradient(2px 2px at 82px 90px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 148px 48px,#fff 98%,transparent),radial-gradient(2px 2px at 202px 128px,#fff 98%,transparent);background-size:230px 180px;animation:complantSnow 18s linear infinite}
+@keyframes complantSnow{from{transform:translateY(-12px)}to{transform:translateY(180px)}}
+.holiday-tag{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:4px 9px;border-radius:999px;border:1px solid #806b3f;background:linear-gradient(110deg,#19382a,#51252b);color:#f3d58b;font-size:10px;font-weight:800;letter-spacing:.5px;vertical-align:middle}
+.upgrade-heading{position:relative;padding:18px 18px 22px;border:1px solid #3a5142;border-radius:20px;background:linear-gradient(130deg,#142c21dd,#23181ddd 72%);overflow:hidden}
+.upgrade-heading:after{content:"✦  ❄  ✦";position:absolute;right:20px;top:12px;color:#d7bd7b;opacity:.35;font-size:23px;letter-spacing:10px;pointer-events:none}
+.upgrade-eyebrow{color:#e5ca89}
+.upgrade-shell .plan-current{border-color:#536148;background:linear-gradient(120deg,#1c3026,#261a1c)}
+.upgrade-card{border-color:#3d5044;background:linear-gradient(165deg,#1b2922,#1c1b1e 68%)}
+.upgrade-card[data-plan-card="premium"]{border-color:#52654c}
+.upgrade-card[data-plan-card="vip1"]{border-color:#76623f}
+.upgrade-card[data-plan-card="vip2"]{border-color:#977744;background:linear-gradient(160deg,#302719,#1d2220 72%)}
+.upgrade-card[data-plan-card="vip3"]{border-color:#a23e42;background:linear-gradient(155deg,#3a2025,#262019 70%);box-shadow:inset 0 1px #efc87933}
+.upgrade-card.selected-plan{border-color:#e7c777;box-shadow:0 0 0 3px #e7c77722,0 16px 36px #0006}
+.upgrade-card[data-plan-card="vip3"] .upgrade-select{background:#e7c777;border-color:#e7c777;color:#24170f}
+.upgrade-features li:before{color:#d8bd7e}
+.plan-detail-panel{max-width:790px;margin:0 auto 24px;padding:18px 20px;border:1px solid #485344;border-radius:16px;background:linear-gradient(130deg,#17251d,#21191a);color:#eee8dc}
+.plan-detail-title{font-size:16px;font-weight:800;margin:0 0 6px;color:#f4d991}
+.plan-detail-subtitle{font-size:12px;color:#b9b6ab;margin:0 0 14px;line-height:1.5}
+.plan-detail-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.plan-detail-columns h4{font-size:10px;letter-spacing:1.3px;color:#d6ba7b;margin:0 0 9px}
+.plan-detail-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:12px;color:#ddd8cf}
+.plan-detail-columns li:before{content:"✓";color:#d6ba7b;margin-right:8px;font-weight:900}
+.plan-detail-columns .planned li:before{content:"◷";color:#d6a4a4}
+.plan-detail-empty{color:#c7c0b5;font-size:13px;line-height:1.55}
+.think-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:96px;padding:9px 14px;border-radius:999px;border-color:#a38a55;background:linear-gradient(120deg,#263d30,#32232a);color:#f4e8c9;font-size:13px;font-weight:800;letter-spacing:.1px}
+.think-toggle.active{background:linear-gradient(120deg,#e5cd8a,#cfad66);border-color:#f2dfa5;color:#211a0f;box-shadow:0 0 0 3px #e5cd8a26,0 0 20px #d6b96b24}
+@media(max-width:640px){.holiday-tag{font-size:9px;margin-left:5px;padding:3px 7px}.plan-detail-columns{grid-template-columns:1fr}.upgrade-heading:after{font-size:17px;right:12px}}
 </style>
 </head>
 <body>
@@ -73,7 +107,7 @@
 <div class="push"></div><small class="note">Complant AI · Technology made useful</small>
 </aside>
 <main class="main">
-<header class="top"><div><button class="mobile" id="menu">☰</button> <b>Complant AI</b></div><div><span class="status"><i id="dot"></i><span id="status">Checking connection</span></span> <button id="installApp" title="Install Complant AI" style="display:none">↓ Install app</button> <button id="voiceMode" title="Start voice conversation">◖)) Start voice</button></div></header>
+<header class="top"><div><button class="mobile" id="menu">☰</button> <b>Complant AI</b> <span class="holiday-tag">❄ Christmas edition</span></div><div><span class="status"><i id="dot"></i><span id="status">Checking connection</span></span> <button id="installApp" title="Install Complant AI" style="display:none">↓ Install app</button> <button id="voiceMode" title="Start voice conversation">◖)) Start voice</button></div></header>
 <section class="view active" id="chatView">
 <div class="scroll" id="scroll"><div class="inner">
 <div class="welcome" id="welcome"><div class="welcome-logo">C</div><div class="welcome-kicker">YOUR PERSONAL AI ASSISTANT</div><h1 id="welcomeHeading">Welcome to <span>Complant AI</span></h1><p id="welcomeDescription">Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started.</p>
@@ -100,7 +134,7 @@
   -H "Content-Type: application/json" \
   -d '{"model":"complant-ai","messages":[{"role":"user","content":"Hello"}]}'</div><p>Never put a secret key in a public browser or mobile app.</p></div>
 </div></section>
-<section class="view keys" id="upgradeView"><div class="upgrade-shell"><div class="upgrade-heading"><div class="upgrade-eyebrow">COMPLANT AI PLANS</div><h1>Choose the right plan for you</h1><p id="upgradeMessage">Explore the Complant AI plans and choose the experience you want.</p></div><div class="plan-current" id="planCurrent" aria-live="polite"><div class="plan-current-kicker">YOUR SELECTED PLAN</div><strong id="currentPlanName">No upgrade selected</strong><span id="currentPlanDetail">Choose an upgrade below to see your selection.</span></div><div class="upgrade-grid" id="upgradeCards"></div><div class="upgrade-footnote" id="upgradeNotice">Selecting a plan saves your choice. Guest checkout and paid-feature activation are not connected yet.</div></div></section>
+<section class="view keys" id="upgradeView"><div class="upgrade-shell"><div class="upgrade-heading"><div class="upgrade-eyebrow">COMPLANT AI PLANS</div><h1>Choose the right plan for you</h1><p id="upgradeMessage">Explore the Complant AI plans and choose the experience you want.</p></div><div class="plan-current" id="planCurrent" aria-live="polite"><div class="plan-current-kicker">YOUR SELECTED PLAN</div><strong id="currentPlanName">No upgrade selected</strong><span id="currentPlanDetail">Choose an upgrade below to see your selection.</span></div><div class="plan-detail-panel" id="planDetailPanel"><div class="plan-detail-empty">Select Premium, VIP 1, VIP 2 or VIP 3 to preview what that plan is intended to include.</div></div><div class="upgrade-grid" id="upgradeCards"></div><div class="upgrade-footnote" id="upgradeNotice">Selecting a plan saves your choice. Guest checkout and paid-feature activation are not connected yet.</div></div></section>
 <div class="toast" id="toast"></div>
 </main></div>
 
@@ -111,6 +145,9 @@
 (function(){
 var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="",attachedText="",attachedName="",voiceSession=false,voiceRestart=false,voiceTimer=null,ownerMode="guest",ownerSession="",thinkMode=false;
 var $=function(id){return document.getElementById(id)};
+try{thinkMode=localStorage.getItem("complant_ai_think_mode")==="on"}catch(e){}
+function syncThinkButton(){var b=$("thinkToggle");if(!b)return;b.classList.toggle("active",thinkMode);b.setAttribute("aria-pressed",thinkMode?"true":"false");b.textContent=thinkMode?"✦ Think on ✓":"✦ Think";b.title=thinkMode?"Think mode is ON — careful, structured answers.":"Think mode is OFF — turn it on for more considered answers."}
+syncThinkButton();
 function loadIdentity(){try{ownerSession=sessionStorage.getItem("complant_ai_owner_session")||""}catch(e){}if(ownerSession){fetch("/api/owner-session",{headers:{"X-Complant-Owner-Session":ownerSession}}).then(function(r){if(!r.ok)throw new Error("expired");ownerMode="owner";applyIdentity()}).catch(function(){ownerSession="";ownerMode="guest";try{sessionStorage.removeItem("complant_ai_owner_session")}catch(e){}applyIdentity()})}else{ownerMode="guest";try{localStorage.removeItem("complant_ai_identity")}catch(e){}$("ownerGate").classList.add("open")}applyIdentity()}
 function applyIdentity(){var owner=ownerMode==="owner";var profile=$("profileChoice");if(profile)profile.textContent=owner?"♙ Owner login · Ona Wahab":"♙ Owner login";var heading=$("welcomeHeading");if(heading)heading.innerHTML=owner?"Welcome back, <span>Ona Wahab</span>":"Welcome to <span>Complant AI</span>";var desc=$("welcomeDescription");if(desc)desc.textContent=owner?"Your personal Complant AI assistant is ready. What would you like to work on today?":"Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started."}
 function chooseIdentity(mode){if(mode==="owner"){$("ownerGate").classList.remove("open");$("ownerPasswordError").textContent="";$("ownerPasswordInput").value="";$("ownerPasswordGate").classList.add("open");$("ownerPasswordInput").focus();return}ownerMode="guest";ownerSession="";try{sessionStorage.removeItem("complant_ai_owner_session")}catch(e){}applyIdentity();$("ownerGate").classList.remove("open");$("ownerPasswordGate").classList.remove("open");renderUpgrades();view("upgrades");toast("Welcome to Complant AI.");}
@@ -128,7 +165,16 @@ function updatePlanDisplay(plans){
  var owner=ownerMode==="owner";
  var plan=plans.find(function(p){return p.id===selected});
  $("currentPlanName").textContent=plan?plan.name+(plan.id==="free"?" plan":" selected"):"No upgrade selected";
- $("currentPlanDetail").textContent=!plan?"Choose an upgrade below to see your selection here.":(owner&&plan.id!=="free"?"Ona Wahab profile: complimentary selection saved on this device. Secure owner verification is not connected yet.":(!owner&&plan.id!=="free"?"Selected, but payment is not connected; paid access is not activated.":"Your free plan is selected."));
+ $("currentPlanDetail").textContent=!plan?"Choose an upgrade below to see your selection here.":(owner&&plan.id!=="free"?"Ona Wahab owner access: this plan is marked complimentary for your verified owner session.":(!owner&&plan.id!=="free"?"Plan selected. Guest payment and feature activation still need to be connected.":"Your free plan is selected."));
+ var detail=$("planDetailPanel");
+ if(detail){
+  if(!plan){detail.innerHTML='<div class="plan-detail-empty">Select Premium, VIP 1, VIP 2 or VIP 3 to preview what that plan is intended to include.</div>'}
+  else{
+   var available=plan.available||[];
+   var planned=plan.planned||[];
+   detail.innerHTML='<div class="plan-detail-title">'+plan.name+' plan preview</div><p class="plan-detail-subtitle">'+plan.summary+'</p><div class="plan-detail-columns"><div><h4>AVAILABLE IN THE APP NOW</h4><ul>'+available.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div><div class="planned"><h4>PLANNED FOR THIS TIER</h4><ul>'+planned.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div></div>';
+  }
+ }
  Array.prototype.forEach.call($("upgradeCards").querySelectorAll("[data-plan-card]"),function(card){
   var active=Boolean(plan&&card.getAttribute("data-plan-card")===selected);
   card.classList.toggle("selected-plan",active);
@@ -140,19 +186,20 @@ function updatePlanDisplay(plans){
 }
 function renderUpgrades(){
  var owner=ownerMode==="owner";
- $("upgradeMessage").textContent=owner?"All upgrades are free for you, Ona Wahab. Choose the plan and features you want.":"Choose a Complant AI plan. Your selection will be shown above.";
+ $("upgradeMessage").textContent=owner?"All upgrades are free for you, Ona Wahab. Choose the plan and features you want.":"Choose the Complant AI plan that suits you.";
+ var common=["Complant AI chat (when an AI provider key is configured)","Chat history saved on this device"];
  var plans=[
-  {id:"free",name:"Free",price:"Free",desc:"Start using Complant AI for everyday help.",features:["Chat with Complant AI","Basic chat history","Text assistance","Voice in supported browsers"]},
-  {id:"premium",name:"Premium",price:"GH₵700",desc:"A richer experience for regular use.",features:["Everything in Free","Premium plan identity","Expanded creative tools when enabled","Priority support arrangement"]},
-  {id:"vip1",name:"VIP 1",price:"GH₵700",desc:"An elevated Complant AI experience.",features:["Everything in Premium","VIP 1 account identity","Enhanced workspace experience","Early feature access when available"]},
-  {id:"vip2",name:"VIP 2",price:"GH₵700",desc:"More room for advanced work and creation.",features:["Everything in VIP 1","VIP 2 account identity","Advanced workspace experience","Priority assistance arrangement"]},
-  {id:"vip3",name:"VIP 3",price:"GH₵70,000",desc:"The highest Complant AI plan.",features:["Everything in VIP 2","VIP 3 account identity","Top-tier workspace experience","Dedicated support arrangement"]}
+  {id:"free",name:"Free",price:"Free",summary:"A simple starting point for everyday questions and learning.",desc:"Start using Complant AI.",features:["AI chat","Basic chat history","Voice tools in supported browsers"],available:["Chat interface and chat history","Browser voice input and read-aloud tools"],planned:["Basic access limits to be configured"]},
+  {id:"premium",name:"Premium",price:"GH₵700",summary:"A more capable everyday workspace for learning, planning and creating.",desc:"A richer experience for regular use.",features:["Everything in Free","Premium account label","Expanded creative workspace"],available:common.concat(["Voice tools in supported browsers","Image and video tools when the media provider is configured"]),planned:["Premium usage allowance","Premium account badge and feature limits"]},
+  {id:"vip1",name:"VIP 1",price:"GH₵700",summary:"The first VIP level, building on the Premium experience.",desc:"An elevated Complant AI experience.",features:["Everything in Premium","VIP 1 account label","Enhanced workspace experience"],available:common.concat(["Voice tools in supported browsers","Image and video tools when configured"]),planned:["VIP 1 usage allowance","VIP 1 account badge and workspace extras"]},
+  {id:"vip2",name:"VIP 2",price:"GH₵700",summary:"A higher VIP level with a larger planned allowance and more account privileges than VIP 1.",desc:"More room for advanced work and creation.",features:["Everything in VIP 1","VIP 2 account label","Higher planned usage allowance","Priority support arrangement"],available:common.concat(["Voice tools in supported browsers","Image and video tools when configured"]),planned:["Higher usage limits than VIP 1","VIP 2 account badge and advanced workspace extras","Priority support channel"]},
+  {id:"vip3",name:"VIP 3",price:"GH₵70,000",summary:"The highest Complant AI tier, intended for the most complete experience.",desc:"The highest Complant AI plan.",features:["Everything in VIP 2","VIP 3 account label","Highest planned usage allowance","Dedicated support arrangement"],available:common.concat(["Voice tools in supported browsers","Image and video tools when configured"]),planned:["Highest usage limits across the plans","VIP 3 account badge and premium workspace extras","Dedicated support channel and priority handling"]}
  ];
  $("upgradeCards").innerHTML=plans.map(function(p){
   var free=owner&&p.id!=="free";
   var shown=free?"FREE FOR YOU":p.price;
   var button=free?"Choose "+p.name+" free":"Select "+p.name;
-  var label=p.id==="vip3"?"TOP VIP":p.id==="free"?"STARTER":p.name.toUpperCase();
+  var label=p.id==="vip3"?"TOP VIP":p.id==="vip2"?"VIP PLUS":p.id==="free"?"STARTER":p.name.toUpperCase();
   return '<article class="upgrade-card" data-plan-card="'+p.id+'" data-base-label="'+label+'"><div class="upgrade-label">'+label+'</div><h3>'+p.name+'</h3><div class="upgrade-price">'+shown+'</div><p>'+p.desc+'</p><ul class="upgrade-features">'+p.features.map(function(f){return "<li>"+f+"</li>"}).join("")+'</ul><button class="upgrade-select" data-plan="'+p.id+'" data-plan-name="'+p.name+'" data-default-label="'+button+'">'+button+'</button></article>';
  }).join("");
  Array.prototype.forEach.call($("upgradeCards").querySelectorAll(".upgrade-select"),function(button){
@@ -173,7 +220,7 @@ function render(role,text){$("welcome").style.display="none";var row=document.cr
 function speak(t){if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){toast("This browser does not support spoken answers.");return}if(!t){toast("Send a message first, then click Voice to hear the answer.");return}var synth=window.speechSynthesis;synth.cancel();var u=new SpeechSynthesisUtterance(String(t).slice(0,12000));u.lang="en-US";u.rate=1;u.onstart=function(){if(voiceSession){$("voiceOverlay").classList.remove("listening");$("voiceOverlay").classList.add("speaking");$("voiceStatus").textContent="Complant AI is speaking..."}};u.onend=function(){if(voiceSession){$("voiceOverlay").classList.remove("speaking");$("voiceStatus").textContent="I'm listening...";if(voiceRestart)setTimeout(startVoiceRecognition,450)}};u.onerror=function(){if(voiceSession){$("voiceOverlay").classList.remove("speaking");$("voiceStatus").textContent="Tap Start listening to continue."}};synth.speak(u)}
 function readStream(response,add){var reader=response.body.getReader(),decoder=new TextDecoder(),buffer="";function next(){return reader.read().then(function(r){if(r.done)return;buffer+=decoder.decode(r.value,{stream:true});var lines=buffer.split("\n");buffer=lines.pop();lines.forEach(function(line){if(!line.startsWith("data: "))return;var d=line.slice(6).trim();if(!d||d==="[DONE]")return;try{var obj=JSON.parse(d),token=obj.choices[0].delta.content;if(typeof token==="string")add(token)}catch(e){}});return next()})}return next()}
 function send(text){text=String(text||"").trim();if(!text||sending)return;var visibleText=text; if(attachedText){text += "\\n\\n[Uploaded file: "+attachedName+"]\\n"+attachedText;}if(!active)active=String(Date.now());sending=true;$("send").disabled=true;$("prompt").value="";$("prompt").style.height="auto";items.push({role:"user",content:text});render("user",visibleText+(attachedName?"\\n\\n📎 "+attachedName:""));attachedText="";attachedName="";$("attach").textContent="📎";persist();var answer="",node=render("assistant","");fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},ownerSession?{"X-Complant-Owner-Session":ownerSession}:{}),body:JSON.stringify({messages:items,think:thinkMode})}).then(function(r){if(!r.ok)return r.json().then(function(x){throw new Error((x.error||"Request failed")+(x.details?" Details: "+x.details:""))});return readStream(r,function(t){answer+=t;node.textContent=answer;$("scroll").scrollTop=$("scroll").scrollHeight})}).then(function(){if(!answer)answer="I did not receive a response. Please try again.";node.textContent=answer;items.push({role:"assistant",content:answer});persist();if(voice)speak(answer)}).catch(function(e){node.textContent=e.message;items.push({role:"assistant",content:e.message});persist()}).finally(function(){sending=false;$("send").disabled=false;$("prompt").focus()})}
-$("thinkToggle").onclick=function(){thinkMode=!thinkMode;this.classList.toggle("active",thinkMode);this.setAttribute("aria-pressed",thinkMode?"true":"false");this.textContent=thinkMode?"✦ Think on":"✦ Think";this.title=thinkMode?"Think mode is on: Complant AI will take extra care with the answer.":"Use extra careful reasoning for a more considered answer.";toast(thinkMode?"Think mode on — more careful answers.":"Think mode off.")};
+$("thinkToggle").onclick=function(){thinkMode=!thinkMode;try{localStorage.setItem("complant_ai_think_mode",thinkMode?"on":"off")}catch(e){}syncThinkButton();toast(thinkMode?"Think mode on — more careful answers.":"Think mode off.")};
 $("send").onclick=function(){send($("prompt").value)};
 $("prompt").onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(this.value)}};
 $("prompt").oninput=function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,150)+"px"};
