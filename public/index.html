@@ -91,6 +91,19 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 .think-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:96px;padding:9px 14px;border-radius:999px;border-color:#a38a55;background:linear-gradient(120deg,#263d30,#32232a);color:#f4e8c9;font-size:13px;font-weight:800;letter-spacing:.1px}
 .think-toggle.active{background:linear-gradient(120deg,#e5cd8a,#cfad66);border-color:#f2dfa5;color:#211a0f;box-shadow:0 0 0 3px #e5cd8a26,0 0 20px #d6b96b24}
 @media(max-width:640px){.holiday-tag{font-size:9px;margin-left:5px;padding:3px 7px}.plan-detail-columns{grid-template-columns:1fr}.upgrade-heading:after{font-size:17px;right:12px}}
+
+/* Local Nativity artwork background — packaged with the app and available offline */
+.app{position:relative;isolation:isolate}
+.app:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(90deg,rgba(7,13,10,.52),rgba(8,10,13,.68)),url("/nativity-background.jpg");background-position:center 48%;background-size:cover;background-repeat:no-repeat}
+.side{background:rgba(13,25,19,.72);backdrop-filter:blur(4px);border-right-color:#455344}
+.main{background:rgba(10,12,14,.34)}
+.top{background:rgba(16,27,21,.60);backdrop-filter:blur(9px)}
+.upgrade-heading{background:linear-gradient(130deg,rgba(17,43,29,.83),rgba(48,25,30,.84) 72%)}
+.plan-current{background:linear-gradient(120deg,rgba(24,48,35,.88),rgba(45,26,29,.88)) !important}
+.upgrade-card{background:linear-gradient(165deg,rgba(27,43,33,.91),rgba(24,24,28,.94))}
+.upgrade-card[data-plan-card="vip2"]{background:linear-gradient(160deg,rgba(54,42,24,.93),rgba(27,33,29,.95))}
+.upgrade-card[data-plan-card="vip3"]{background:linear-gradient(155deg,rgba(67,31,37,.94),rgba(35,30,25,.96))}
+@media(max-width:700px){.app:before{background-position:48% center}.side{background:rgba(13,25,19,.92)}}
 </style>
 </head>
 <body>
