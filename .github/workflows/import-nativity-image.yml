@@ -1,0 +1,54 @@
+name: Add offline Nativity background
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/import-nativity-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-nativity-background
+  cancel-in-progress: false
+
+jobs:
+  download-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download public-domain Nativity artwork
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public
+          curl --fail --location --retry 3 --retry-delay 2 \
+            --connect-timeout 20 --max-time 120 \
+            --user-agent "ComplantAI offline background asset" \
+            "https://upload.wikimedia.org/wikipedia/commons/7/73/Sano_di_Pietro_-_The_Nativity_-_WGA20764.jpg" \
+            --output public/nativity-background.jpg
+          test -s public/nativity-background.jpg
+          signature="$(od -An -tx1 -N3 public/nativity-background.jpg | tr -d ' \n')"
+          test "$signature" = "ffd8ff"
+          echo "Downloaded JPEG successfully:"
+          file public/nativity-background.jpg
+          ls -lh public/nativity-background.jpg
+
+      - name: Commit image into GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/nativity-background.jpg
+          if git diff --cached --quiet; then
+            echo "The Nativity image is already in the repository."
+            exit 0
+          fi
+          git commit -m "Add offline Christmas Nativity background image"
+          git push
