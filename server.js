@@ -70,7 +70,8 @@ function checkKey(token) {
 async function askProvider(body, res, forceStream) {
   if (!PROVIDER_KEY) return sendJson(res, 503, { error: "Complant AI needs a provider key. Add GROQ_API_KEY or OPENAI_API_KEY in the Render environment settings." });
   let messages; try { messages = cleanMessages(body.messages); } catch (e) { return sendJson(res, 400, { error: e.message }); }
-  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(messages), stream: forceStream || Boolean(body.stream) };
+  const profileNote = body.profile === "owner" ? " The current user selected the owner profile and wants to be addressed as Owner Wahab. Address them respectfully as Owner Wahab when natural. This profile choice is a display preference only; it does not grant administrative privileges or bypass authentication." : "";
+  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
   ["temperature", "top_p", "max_tokens", "max_completion_tokens", "frequency_penalty", "presence_penalty"].forEach(k => { if (typeof body[k] === "number" && Number.isFinite(body[k])) payload[k] = body[k]; });
   let upstream;
   try { upstream = await fetch(AI_BASE_URL + "/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + PROVIDER_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(120000) }); }
