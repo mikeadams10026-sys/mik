@@ -1,10 +1,13 @@
 {
-  "name": "complant-technologies",
+  "name": "complant-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "Complant Technologies website",
+  "description": "Complant AI chat and developer API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
