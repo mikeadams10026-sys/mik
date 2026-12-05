@@ -1,223 +1,83 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Complant Technologies | Innovation for Everyone</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>Complant AI</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: Arial, sans-serif;
-  background: #071426;
-  color: white;
-  line-height: 1.6;
-}
-
-header {
-  background: #0c1d35;
-  padding: 20px 7%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.logo {
-  color: #f5c542;
-  font-size: 23px;
-  font-weight: bold;
-}
-
-nav a {
-  color: white;
-  text-decoration: none;
-  margin: 10px;
-}
-
-nav a:hover {
-  color: #f5c542;
-}
-
-.hero {
-  text-align: center;
-  padding: 110px 20px;
-  background: linear-gradient(135deg, #071426, #17365d);
-}
-
-.hero h1 {
-  font-size: clamp(35px, 6vw, 60px);
-  margin-bottom: 20px;
-}
-
-.gold {
-  color: #f5c542;
-}
-
-.hero p {
-  max-width: 650px;
-  margin: auto auto 30px;
-}
-
-.button {
-  display: inline-block;
-  background: #f5c542;
-  color: #071426;
-  padding: 13px 25px;
-  border-radius: 7px;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-section {
-  padding: 70px 7%;
-}
-
-h2 {
-  text-align: center;
-  color: #f5c542;
-  font-size: 32px;
-  margin-bottom: 25px;
-}
-
-.about {
-  max-width: 850px;
-  margin: auto;
-  text-align: center;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 22px;
-}
-
-.card {
-  background: #102744;
-  padding: 25px;
-  border-radius: 12px;
-  border: 1px solid #29496c;
-}
-
-.card h3 {
-  color: #f5c542;
-  margin-bottom: 12px;
-}
-
-.card p {
-  color: #d4deeb;
-}
-
-.contact {
-  text-align: center;
-  background: #0c1d35;
-}
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #b9c7d9;
-}
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--line:#30333b;--text:#f5f5f5;--muted:#a2a5af;--gold:#f3c64e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Arial,sans-serif;height:100vh;overflow:hidden}button,input,textarea{font:inherit}button{cursor:pointer}
+.app{height:100vh;display:flex}.side{width:255px;flex-shrink:0;background:#15171b;border-right:1px solid var(--line);padding:16px 13px;display:flex;flex-direction:column;gap:10px}.brand{display:flex;gap:10px;align-items:center;padding:5px 7px 17px}.logo,.welcome-logo{background:linear-gradient(145deg,#ffe28b,#bd8b20);color:#171717;font-weight:900;display:grid;place-items:center}.logo{width:36px;height:36px;border-radius:11px;font-size:20px}.brand b{display:block;font-size:17px}.brand small{color:var(--muted);font-size:11px}.side button{background:transparent;color:#eee;border:1px solid var(--line);padding:11px;border-radius:9px;text-align:left}.side button:hover,.side button.active{background:#252830}.side button.primary{background:#2a2618;border-color:#685522}.side-label{font-size:11px;color:#888d98;letter-spacing:1px;padding:15px 5px 2px}.history{overflow:auto}.history button{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;padding:9px}.push{flex:1}.side small.note{color:#858995;border-top:1px solid var(--line);padding:12px 5px;font-size:11px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}.top{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.top b{font-size:16px}.status{font-size:11px;color:var(--muted)}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c28d25;margin-right:7px}.status i.ok{background:#36b978}.top button{border:1px solid var(--line);background:#1c1e24;color:white;border-radius:9px;padding:8px 12px}
+.view{display:none;flex:1;min-height:0;overflow:auto}.view.active{display:flex;flex-direction:column}.scroll{flex:1;overflow:auto;padding:24px 17px}.inner{max-width:800px;width:100%;margin:auto}.welcome{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.welcome-logo{width:65px;height:65px;border-radius:22px;font-size:32px;margin-bottom:20px}.welcome h1{font-size:clamp(28px,4vw,39px);margin:0 0 10px}.welcome h1 span{color:var(--gold)}.welcome p{max-width:540px;color:var(--muted);margin:0 0 24px}.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:650px;width:100%}.suggestions button{text-align:left;padding:13px;background:#1a1c22;color:white;border:1px solid var(--line);border-radius:12px}.suggestions button b{display:block}.suggestions button span{font-size:12px;color:var(--muted)}
+.messages{display:flex;flex-direction:column;gap:25px;padding:15px 0 30px}.msg{display:flex;gap:12px}.avatar{width:31px;height:31px;flex:0 0 31px;border-radius:10px;background:#292d36;color:var(--gold);display:grid;place-items:center;font-weight:bold}.msg.user .avatar{background:#2c405c;color:white}.body{flex:1;min-width:0}.label{font-size:12px;color:var(--muted);margin:2px 0 7px}.content{white-space:pre-wrap;overflow-wrap:anywhere}.content pre{background:#090a0c;padding:12px;border-radius:8px;overflow:auto}.tools button{border:0;background:none;color:#999;font-size:11px;padding:7px 5px}
+.composer-wrap{padding:10px 17px 16px}.composer{max-width:800px;margin:auto;background:#1c1f25;border:1px solid #414550;border-radius:16px;padding:10px}.composer textarea{width:100%;min-height:35px;max-height:150px;resize:none;background:transparent;border:0;outline:0;color:white;padding:6px}.composer-foot{display:flex;justify-content:space-between;align-items:center}.hint{font-size:11px;color:#858995}.composer-foot button{border:1px solid var(--line);background:#292d36;color:white;border-radius:9px;padding:8px 11px}.composer-foot .send{background:var(--gold);color:#151515;border-color:var(--gold);font-weight:bold}.composer-foot button.active{background:#6a3038}.disclaimer{text-align:center;color:#777;font-size:10px;padding-top:8px}
+.keys{padding:35px 20px}.keys-inner{max-width:750px;width:100%;margin:0 auto}.keys h1{margin:0 0 7px}.keys p{color:var(--muted);font-size:13px}.card{border:1px solid var(--line);background:#191c22;border-radius:13px;padding:19px;margin:16px 0}.card h3{margin:0 0 6px}.field{width:100%;padding:11px;background:#101216;color:white;border:1px solid var(--line);border-radius:8px}.gold{background:var(--gold);color:#171717;font-weight:bold;border:0;border-radius:8px;padding:11px 15px;margin-top:10px}.warning{padding:12px;border:1px solid #615022;background:#292515;color:#e5cc80;border-radius:9px;font-size:12px;margin:12px 0}.output{display:none;overflow-wrap:anywhere;background:#101216;border:1px solid #66552a;border-radius:8px;padding:12px;color:#ffe08b;font:12px monospace;margin-top:12px}.code{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c0e12;border:1px solid var(--line);border-radius:9px;padding:12px;color:#e5d8b0;font-size:12px}.toast{position:absolute;bottom:85px;left:50%;transform:translateX(-50%);background:#30343d;padding:9px 14px;border-radius:8px;display:none;font-size:12px}.toast.show{display:block}.mobile{display:none}
+@media(max-width:720px){.side{position:absolute;z-index:5;top:0;bottom:0;left:-265px;transition:left .2s;box-shadow:10px 0 35px #0008}.side.open{left:0}.mobile{display:inline-block}.top{padding:0 12px}.status{display:none}.scroll{padding:14px 12px}.composer-wrap{padding:8px 10px 12px}.suggestions{grid-template-columns:1fr}.keys{padding:20px 12px}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <div class="logo">COMPLANT TECHNOLOGIES</div>
-
-  <nav>
-    <a href="#home">Home</a>
-    <a href="#about">About</a>
-    <a href="#services">Services</a>
-    <a href="#contact">Contact</a>
-  </nav>
-</header>
-
-<section class="hero" id="home">
-  <h1>Building the <span class="gold">Future</span> with Technology</h1>
-
-  <p>
-    We develop applications, create intelligent AI solutions,
-    build digital platforms and bring robotics technology closer to everyone.
-  </p>
-
-  <a href="#services" class="button">Explore Our Services</a>
+<div class="app">
+<aside class="side" id="sidebar">
+<div class="brand"><div class="logo">C</div><div><b>Complant AI</b><small>by Complant Technologies</small></div></div>
+<button class="primary" id="newChat">＋ New chat</button>
+<button id="chatTab" class="active">◫ Chat</button>
+<button id="keysTab">⌘ API keys</button>
+<div class="side-label">RECENT CHATS</div><div class="history" id="history"></div>
+<div class="push"></div><small class="note">Complant AI · Technology made useful</small>
+</aside>
+<main class="main">
+<header class="top"><div><button class="mobile" id="menu">☰</button> <b>Complant AI</b></div><div><span class="status"><i id="dot"></i><span id="status">Checking connection</span></span> <button id="voiceMode" title="Toggle spoken answers">◖)) Voice</button></div></header>
+<section class="view active" id="chatView">
+<div class="scroll" id="scroll"><div class="inner">
+<div class="welcome" id="welcome"><div class="welcome-logo">C</div><h1>Welcome to <span>Complant AI</span></h1><p>Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started.</p>
+<div class="suggestions">
+<button data-prompt="Help me build a mobile app from the beginning."><b>Build an app</b><span>Plan and create an application</span></button>
+<button data-prompt="Explain artificial intelligence in simple words."><b>Learn about AI</b><span>Understand technology clearly</span></button>
+<button data-prompt="Give me business ideas for Ghana."><b>Business ideas</b><span>Explore practical opportunities</span></button>
+<button data-prompt="Help me write JavaScript code."><b>Write code</b><span>Learn step by step</span></button>
+</div></div><div class="messages" id="messages"></div>
+</div></div>
+<div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Message Complant AI..."></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><span><button id="mic" title="Speak your message">🎙</button> <button class="send" id="send">Send ↑</button></span></div></div><div class="disclaimer">Complant AI can make mistakes. Check important information.</div></div>
 </section>
-
-<section id="about">
-  <div class="about">
-    <h2>Who We Are</h2>
-
-    <p>
-      Complant Technologies is a technology company with a vision
-      to make technology simple, accessible and useful for everyone.
-      We provide innovative solutions for individuals, businesses,
-      schools and organisations in Ghana and beyond.
-    </p>
-  </div>
-</section>
-
-<section id="services">
-  <h2>Our Services</h2>
-
-  <div class="cards">
-
-    <div class="card">
-      <h3>Website Development</h3>
-      <p>We create professional websites for businesses and organisations.</p>
-    </div>
-
-    <div class="card">
-      <h3>Mobile Applications</h3>
-      <p>We develop useful mobile applications for everyday needs.</p>
-    </div>
-
-    <div class="card">
-      <h3>Artificial Intelligence</h3>
-      <p>We build AI chatbots and intelligent digital solutions.</p>
-    </div>
-
-    <div class="card">
-      <h3>Robotics</h3>
-      <p>We explore and provide innovative robotics technology.</p>
-    </div>
-
-    <div class="card">
-      <h3>Custom Software</h3>
-      <p>We develop software designed around your business needs.</p>
-    </div>
-
-    <div class="card">
-      <h3>Digital Platforms</h3>
-      <p>We build digital platforms that connect people and businesses.</p>
-    </div>
-
-  </div>
-</section>
-
-<section class="contact" id="contact">
-  <h2>Let's Work Together</h2>
-  <p>Have a technology project? We would love to hear from you.</p>
-  <br>
-  <a href="mailto:info@complanttechnologies.com" class="button">
-    Contact Us
-  </a>
-</section>
-
-<footer>
-  © <span id="year"></span> Complant Technologies. All rights reserved.
-</footer>
-
+<section class="view keys" id="keysView"><div class="keys-inner"><h1>Developer API</h1><p>Create a Complant API key and connect your own apps. No sign-in required.</p>
+<div class="card"><h3>Create an API key</h3><p>Give your key a name. Your secret key is displayed only once.</p><input class="field" id="keyName" maxlength="50" value="My Complant app"><button class="gold" id="createKey">Create new secret key</button><div class="output" id="keyOutput"></div><button class="gold" id="copyKey" style="display:none">Copy API key</button></div>
+<div class="warning">Anonymous keys are limited to 3 new keys per day per connection and expire after 365 days. Without accounts, keys cannot be individually revoked. Keep your key private.</div>
+<div class="card"><h3>OpenAI-compatible endpoint</h3><p>Use this endpoint from your own server:</p><div class="code">POST https://mik-1-10yg.onrender.com/v1/chat/completions</div><p>Example:</p><div class="code">curl https://mik-1-10yg.onrender.com/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_COMPLANT_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"complant-ai","messages":[{"role":"user","content":"Hello"}]}'</div><p>Never put a secret key in a public browser or mobile app.</p></div>
+</div></section>
+<div class="toast" id="toast"></div>
+</main></div>
 <script>
-document.getElementById("year").textContent = new Date().getFullYear();
+(function(){
+var chats=[],active=null,items=[],sending=false,voice=false,recognition=null,keyValue="";
+var $=function(id){return document.getElementById(id)};
+function toast(t){var x=$("toast");x.textContent=t;x.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){x.classList.remove("show")},2600)}
+function save(){try{localStorage.setItem("complant_ai_chats",JSON.stringify(chats.slice(0,30)))}catch(e){}}
+function history(){var h=$("history");h.innerHTML="";chats.forEach(function(c){var b=document.createElement("button");b.textContent=c.title;b.title=c.title;b.addEventListener("click",function(){open(c.id)});h.appendChild(b)})}
+function persist(){if(!active||!items.length)return;var c=chats.find(function(x){return x.id===active});var first=items.find(function(x){return x.role==="user"});if(c){c.messages=items.slice();c.title=first?first.content.slice(0,40):"New chat";c.updated=Date.now()}else chats.unshift({id:active,title:first?first.content.slice(0,40):"New chat",messages:items.slice(),updated:Date.now()});chats.sort(function(a,b){return b.updated-a.updated});chats=chats.slice(0,30);save();history()}
+function view(v){$("chatView").classList.toggle("active",v==="chat");$("keysView").classList.toggle("active",v==="keys");$("chatTab").classList.toggle("active",v==="chat");$("keysTab").classList.toggle("active",v==="keys")}
+function fresh(){active=String(Date.now())+Math.random();items=[];$("messages").innerHTML="";$("welcome").style.display="flex";view("chat");$("sidebar").classList.remove("open");$("prompt").focus()}
+function open(id){var c=chats.find(function(x){return x.id===id});if(!c)return;active=id;items=c.messages.slice();$("messages").innerHTML="";$("welcome").style.display=items.length?"none":"flex";items.forEach(function(m){render(m.role,m.content)});view("chat");$("sidebar").classList.remove("open")}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function render(role,text){$("welcome").style.display="none";var row=document.createElement("div");row.className="msg "+role;var av=document.createElement("div");av.className="avatar";av.textContent=role==="assistant"?"C":"Y";var body=document.createElement("div");body.className="body";var label=document.createElement("div");label.className="label";label.textContent=role==="assistant"?"Complant AI":"You";var content=document.createElement("div");content.className="content";content.innerHTML=esc(text).replace(/\n/g,"<br>");body.append(label,content);if(role==="assistant"){var tools=document.createElement("div");tools.className="tools";var cp=document.createElement("button");cp.textContent="Copy";cp.onclick=function(){navigator.clipboard.writeText(text).then(function(){toast("Copied")})};var sp=document.createElement("button");sp.textContent="Read aloud";sp.onclick=function(){speak(text)};tools.append(cp,sp);body.append(tools)}row.append(av,body);$("messages").append(row);$("scroll").scrollTop=$("scroll").scrollHeight;return content}
+function speak(t){if(!window.speechSynthesis){toast("Spoken answers are not supported here.");return}speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="en-US";speechSynthesis.speak(u)}
+function readStream(response,add){var reader=response.body.getReader(),decoder=new TextDecoder(),buffer="";function next(){return reader.read().then(function(r){if(r.done)return;buffer+=decoder.decode(r.value,{stream:true});var lines=buffer.split("\n");buffer=lines.pop();lines.forEach(function(line){if(!line.startsWith("data: "))return;var d=line.slice(6).trim();if(!d||d==="[DONE]")return;try{var obj=JSON.parse(d),token=obj.choices[0].delta.content;if(typeof token==="string")add(token)}catch(e){}});return next()})}return next()}
+function send(text){text=String(text||"").trim();if(!text||sending)return;if(!active)active=String(Date.now());sending=true;$("send").disabled=true;$("prompt").value="";$("prompt").style.height="auto";items.push({role:"user",content:text});render("user",text);persist();var answer="",node=render("assistant","");fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:items})}).then(function(r){if(!r.ok)return r.json().then(function(x){throw new Error(x.error||"Request failed")});return readStream(r,function(t){answer+=t;node.textContent=answer;$("scroll").scrollTop=$("scroll").scrollHeight})}).then(function(){if(!answer)answer="I did not receive a response. Please try again.";node.textContent=answer;items.push({role:"assistant",content:answer});persist();if(voice)speak(answer)}).catch(function(e){node.textContent=e.message;items.push({role:"assistant",content:e.message});persist()}).finally(function(){sending=false;$("send").disabled=false;$("prompt").focus()})}
+$("send").onclick=function(){send($("prompt").value)};
+$("prompt").onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(this.value)}};
+$("prompt").oninput=function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,150)+"px"};
+$("mic").onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("Voice typing needs a browser that supports speech recognition, such as Chrome.");return}if(recognition){recognition.stop();recognition=null;return}recognition=new SR();recognition.lang="en-US";recognition.interimResults=false;recognition.onresult=function(e){$("prompt").value=e.results[0][0].transcript;send($("prompt").value)};recognition.onerror=function(){toast("Allow microphone access in your browser.")};recognition.onend=function(){$("mic").classList.remove("active");recognition=null};recognition.start();$("mic").classList.add("active")};
+$("voiceMode").onclick=function(){voice=!voice;this.style.color=voice?"#f3c64e":"white";toast(voice?"Spoken answers enabled":"Spoken answers disabled");if(!voice&&window.speechSynthesis)speechSynthesis.cancel()};
+$("newChat").onclick=fresh;$("chatTab").onclick=function(){view("chat");$("sidebar").classList.remove("open")};$("keysTab").onclick=function(){view("keys");$("sidebar").classList.remove("open")};$("menu").onclick=function(){$("sidebar").classList.toggle("open")};
+document.querySelectorAll("[data-prompt]").forEach(function(b){b.onclick=function(){send(b.getAttribute("data-prompt"))}});
+$("createKey").onclick=function(){var b=this;b.disabled=true;b.textContent="Creating...";fetch("/api/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not create key");return d})}).then(function(d){keyValue=d.key;$("keyOutput").style.display="block";$("keyOutput").textContent=keyValue;$("copyKey").style.display="inline-block";toast("Key created. Copy it now.")}).catch(function(e){toast(e.message)}).finally(function(){b.disabled=false;b.textContent="Create new secret key")}};
+$("copyKey").onclick=function(){navigator.clipboard.writeText(keyValue).then(function(){toast("API key copied")}).catch(function(){toast("Select and copy the key manually")})};
+fetch("/api/status").then(function(r){return r.json()}).then(function(s){$("dot").classList.toggle("ok",s.ready);$("status").textContent=s.ready?"AI connected":"Provider key needed";$("createKey").disabled=!s.apiKeysEnabled}).catch(function(){$("status").textContent="Connection unavailable"});
+try{chats=JSON.parse(localStorage.getItem("complant_ai_chats")||"[]")}catch(e){}history();fresh();
+})();
 </script>
-
-</body>
-</html>
+</body></html>
