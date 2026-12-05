@@ -53,7 +53,7 @@
 </main></div>
 <script>
 (function(){
-var chats=[],active=null,items=[],sending=false,voice=false,recognition=null,keyValue="";
+var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="";
 var $=function(id){return document.getElementById(id)};
 function toast(t){var x=$("toast");x.textContent=t;x.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){x.classList.remove("show")},2600)}
 function save(){try{localStorage.setItem("complant_ai_chats",JSON.stringify(chats.slice(0,30)))}catch(e){}}
@@ -71,7 +71,7 @@ $("send").onclick=function(){send($("prompt").value)};
 $("prompt").onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(this.value)}};
 $("prompt").oninput=function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,150)+"px"};
 $("mic").onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("Voice typing needs a browser that supports speech recognition, such as Chrome.");return}if(recognition){recognition.stop();recognition=null;return}recognition=new SR();recognition.lang="en-US";recognition.interimResults=false;recognition.onresult=function(e){$("prompt").value=e.results[0][0].transcript;send($("prompt").value)};recognition.onerror=function(){toast("Allow microphone access in your browser.")};recognition.onend=function(){$("mic").classList.remove("active");recognition=null};recognition.start();$("mic").classList.add("active")};
-$("voiceMode").onclick=function(){voice=!voice;this.style.color=voice?"#f3c64e":"white";toast(voice?"Spoken answers enabled":"Spoken answers disabled");if(!voice&&window.speechSynthesis)speechSynthesis.cancel()};
+$("voiceMode").style.color="#f3c64e";$("voiceMode").onclick=function(){voice=!voice;this.style.color=voice?"#f3c64e":"white";toast(voice?"Spoken answers enabled":"Spoken answers disabled");if(!voice&&window.speechSynthesis)speechSynthesis.cancel()};
 $("newChat").onclick=fresh;$("chatTab").onclick=function(){view("chat");$("sidebar").classList.remove("open")};$("keysTab").onclick=function(){view("keys");$("sidebar").classList.remove("open")};$("menu").onclick=function(){$("sidebar").classList.toggle("open")};
 document.querySelectorAll("[data-prompt]").forEach(function(b){b.onclick=function(){send(b.getAttribute("data-prompt"))}});
 $("createKey").onclick=function(){var b=this;b.disabled=true;b.textContent="Creating...";fetch("/api/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not create key");return d})}).then(function(d){keyValue=d.key;$("keyOutput").style.display="block";$("keyOutput").textContent=keyValue;$("copyKey").style.display="inline-block";toast("Key created. Copy it now.")}).catch(function(e){toast(e.message)}).finally(function(){b.disabled=false;b.textContent="Create new secret key";});};
