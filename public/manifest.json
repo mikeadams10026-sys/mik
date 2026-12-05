@@ -1,0 +1,19 @@
+{
+  "name": "Complant AI",
+  "short_name": "Complant AI",
+  "description": "Your personal AI assistant by Complant Technologies.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#100d0b",
+  "theme_color": "#1e1713",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
