@@ -18,6 +18,25 @@ const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
 const mediaJobs = new Map();
 
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
+const PUBLIC_APP_URL = (process.env.PUBLIC_APP_URL || "https://mik-1-10yg.onrender.com").replace(/\/+$/, "");
+const { Pool } = require("pg");
+const paymentPool = process.env.DATABASE_URL ? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === "disable" ? false : { rejectUnauthorized: false },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+}) : null;
+let paymentTablePromise = null;
+const PAYMENT_PLANS = Object.freeze({
+  premium: { name: "Premium", amount: 70000 },
+  vip1: { name: "VIP 1", amount: 70000 },
+  vip2: { name: "VIP 2", amount: 70000 },
+  vip3: { name: "VIP 3", amount: 7000000 }
+});
+
+
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "";
 const OWNER_SESSION_SECRET = crypto.randomBytes(32);
 function safeEqualText(left, right) {
@@ -66,6 +85,112 @@ function readJson(req, max) {
     req.on("error", reject);
   });
 }
+
+function readRaw(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", chunk => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("Request is too large."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+async function ensurePaymentsTable() {
+  if (!paymentPool) throw new Error("Payments need a Render PostgreSQL connection. Add DATABASE_URL in the Render environment settings.");
+  if (!paymentTablePromise) {
+    paymentTablePromise = paymentPool.query(
+      "CREATE TABLE IF NOT EXISTS complant_payments (" +
+      "id BIGSERIAL PRIMARY KEY, reference TEXT UNIQUE NOT NULL, customer_email TEXT NOT NULL, " +
+      "plan_id TEXT NOT NULL, amount BIGINT NOT NULL, currency TEXT NOT NULL DEFAULT 'GHS', " +
+      "status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), paid_at TIMESTAMPTZ)"
+    ).catch(error => { paymentTablePromise = null; throw error; });
+  }
+  await paymentTablePromise;
+}
+async function findPayment(reference) {
+  await ensurePaymentsTable();
+  const result = await paymentPool.query(
+    "SELECT reference, customer_email, plan_id, amount, currency, status, created_at, paid_at FROM complant_payments WHERE reference = $1 LIMIT 1",
+    [reference]
+  );
+  return result.rows[0] || null;
+}
+async function verifyPaystackTransaction(reference) {
+  if (!PAYSTACK_SECRET_KEY) throw new Error("Paystack is not configured. Add PAYSTACK_SECRET_KEY in Render.");
+  const response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+    method: "GET",
+    headers: { "Authorization": "Bearer " + PAYSTACK_SECRET_KEY, "Accept": "application/json" },
+    signal: AbortSignal.timeout(30000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.status || !result.data) throw new Error("Paystack could not verify this payment.");
+  return result.data;
+}
+async function confirmAndRecordPayment(reference) {
+  const purchase = await findPayment(reference);
+  if (!purchase) throw new Error("This payment reference was not created by Complant AI.");
+  if (purchase.status === "success") return purchase;
+  const verified = await verifyPaystackTransaction(reference);
+  const valid = verified.status === "success" &&
+    String(verified.reference) === String(purchase.reference) &&
+    String(verified.currency).toUpperCase() === "GHS" &&
+    Number(verified.amount) === Number(purchase.amount) &&
+    (!verified.customer || !verified.customer.email || String(verified.customer.email).toLowerCase() === purchase.customer_email);
+  if (!valid) {
+    if (verified.status === "failed" || verified.status === "abandoned") {
+      await paymentPool.query(
+        "UPDATE complant_payments SET status = $1 WHERE reference = $2 AND status <> 'success'",
+        [verified.status, reference]
+      );
+    }
+    throw new Error("Payment is not confirmed. No upgrade has been activated.");
+  }
+  await paymentPool.query(
+    "UPDATE complant_payments SET status = 'success', paid_at = COALESCE(paid_at, NOW()) WHERE reference = $1",
+    [reference]
+  );
+  return Object.assign({}, purchase, { status: "success" });
+}
+function createPaidSession(purchase) {
+  const payload = Buffer.from(JSON.stringify({
+    email: purchase.customer_email,
+    planId: purchase.plan_id,
+    reference: purchase.reference,
+    exp: Date.now() + 365 * 24 * 60 * 60 * 1000
+  })).toString("base64url");
+  const signature = crypto.createHmac("sha256", PAYSTACK_SECRET_KEY).update(payload).digest("base64url");
+  return "cmp_paid_" + payload + "." + signature;
+}
+function paidSessionFromRequest(req) {
+  const cookies = String(req.headers.cookie || "").split(";");
+  const entry = cookies.map(x => x.trim()).find(x => x.startsWith("complant_paid="));
+  return entry ? decodeURIComponent(entry.slice("complant_paid=".length)) : "";
+}
+function verifyPaidSession(token) {
+  if (!PAYSTACK_SECRET_KEY || typeof token !== "string" || !token.startsWith("cmp_paid_")) return null;
+  const parts = token.slice("cmp_paid_".length).split(".");
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac("sha256", PAYSTACK_SECRET_KEY).update(parts[0]).digest();
+  const actual = Buffer.from(parts[1], "base64url");
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (!payload.email || !payload.reference || !PAYMENT_PLANS[payload.planId] || Number(payload.exp) <= Date.now()) return null;
+    return payload;
+  } catch (_) { return null; }
+}
+function paidCookie(token) {
+  return "complant_paid=" + encodeURIComponent(token) + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
+}
+
 function cleanMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1) throw new Error("Send at least one chat message.");
   const valid = messages.map(m => {
@@ -201,7 +326,7 @@ const server = http.createServer(async (req, res) => {
     const valid = verifyOwnerSession(ownerTokenFromRequest(req));
     return sendJson(res, valid ? 200 : 401, valid ? { owner: true, name: "Ona Wahab" } : { owner: false });
   }
-  if (req.method === "GET" && pathname === "/api/status") return sendJson(res, 200, { name: "Complant AI", ready: Boolean(PROVIDER_KEY), apiKeysEnabled: Boolean(KEY_SECRET), model: AI_MODEL, mediaReady: Boolean(FAL_KEY) });
+  if (req.method === "GET" && pathname === "/api/status") return sendJson(res, 200, { name: "Complant AI", ready: Boolean(PROVIDER_KEY), apiKeysEnabled: Boolean(KEY_SECRET), model: AI_MODEL, mediaReady: Boolean(FAL_KEY), paymentsReady: Boolean(PAYSTACK_SECRET_KEY && paymentPool) });
   if (req.method === "POST" && pathname === "/api/keys") {
     if (!KEY_SECRET) return sendJson(res, 503, { error: "Add an AI provider key to Render before creating API keys." });
     if (!rate("keys:" + ip(req), 3, 86400000)) return sendJson(res, 429, { error: "You can create up to 3 keys per day from this connection." });
@@ -230,6 +355,115 @@ const server = http.createServer(async (req, res) => {
     let body; try { body = await readJson(req, 1000000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
     return askProvider(body, res, false);
   }
+
+  if (req.method === "POST" && pathname === "/api/payments/initialize") {
+    if (!PAYSTACK_SECRET_KEY) return sendJson(res, 503, { error: "Customer payments are not configured yet. Add PAYSTACK_SECRET_KEY in Render." });
+    if (!paymentPool) return sendJson(res, 503, { error: "Customer payments need DATABASE_URL in Render so paid upgrades can be saved safely." });
+    if (verifyOwnerSession(ownerTokenFromRequest(req))) return sendJson(res, 403, { error: "Owner upgrades are complimentary. No payment is needed." });
+    if (!rate("payment-init:" + ip(req), 8, 10 * 60 * 1000)) return sendJson(res, 429, { error: "Too many checkout attempts. Please try again later." });
+    let body;
+    try { body = await readJson(req, 6000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const planId = String(body.planId || "").trim().toLowerCase();
+    const plan = PAYMENT_PLANS[planId];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error: "Enter a valid email address for your payment receipt." });
+    if (!plan) return sendJson(res, 400, { error: "Choose a valid paid plan." });
+    try {
+      await ensurePaymentsTable();
+      const reference = "cmp-" + Date.now() + "-" + crypto.randomBytes(8).toString("hex");
+      await paymentPool.query(
+        "INSERT INTO complant_payments (reference, customer_email, plan_id, amount, currency, status) VALUES ($1, $2, $3, $4, 'GHS', 'pending')",
+        [reference, email, planId, plan.amount]
+      );
+      const payload = {
+        email: email,
+        amount: plan.amount,
+        currency: "GHS",
+        reference: reference,
+        callback_url: PUBLIC_APP_URL + "/api/payments/callback",
+        metadata: {
+          product: "Complant AI upgrade",
+          plan_id: planId,
+          plan_name: plan.name
+        }
+      };
+      const response = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + PAYSTACK_SECRET_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.status || !result.data || !result.data.authorization_url) {
+        await paymentPool.query("UPDATE complant_payments SET status = 'failed' WHERE reference = $1", [reference]);
+        return sendJson(res, 502, { error: "Paystack could not start checkout. Check your Paystack account and try again." });
+      }
+      return sendJson(res, 200, {
+        authorization_url: result.data.authorization_url,
+        reference: reference,
+        plan: plan.name,
+        amount: plan.amount,
+        currency: "GHS"
+      });
+    } catch (error) {
+      return sendJson(res, 503, { error: error.message || "Could not prepare checkout." });
+    }
+  }
+  if (req.method === "GET" && pathname === "/api/payments/callback") {
+    const url = new URL(req.url, PUBLIC_APP_URL);
+    const reference = String(url.searchParams.get("reference") || url.searchParams.get("trxref") || "").trim();
+    if (!reference || reference.length > 100) {
+      res.writeHead(303, { "Location": "/?payment=failed", "Cache-Control": "no-store" });
+      return res.end();
+    }
+    try {
+      const purchase = await confirmAndRecordPayment(reference);
+      const token = createPaidSession(purchase);
+      res.writeHead(303, {
+        "Location": "/?payment=success",
+        "Set-Cookie": paidCookie(token),
+        "Cache-Control": "no-store"
+      });
+      return res.end();
+    } catch (_) {
+      res.writeHead(303, { "Location": "/?payment=failed", "Cache-Control": "no-store" });
+      return res.end();
+    }
+  }
+  if (req.method === "POST" && pathname === "/api/paystack/webhook") {
+    if (!PAYSTACK_SECRET_KEY) return sendJson(res, 503, { error: "Webhook is not configured." });
+    let raw;
+    try { raw = await readRaw(req, 500000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const signature = String(req.headers["x-paystack-signature"] || "");
+    const expected = crypto.createHmac("sha512", PAYSTACK_SECRET_KEY).update(raw).digest("hex");
+    if (!safeEqualText(signature, expected)) return sendJson(res, 401, { error: "Invalid Paystack signature." });
+    let event;
+    try { event = JSON.parse(raw.toString("utf8")); } catch (_) { return sendJson(res, 400, { error: "Invalid webhook JSON." }); }
+    if (event.event === "charge.success" && event.data && event.data.reference) {
+      try { await confirmAndRecordPayment(String(event.data.reference)); }
+      catch (error) { return sendJson(res, 400, { error: error.message || "Payment verification failed." }); }
+    }
+    return sendJson(res, 200, { received: true });
+  }
+  if (req.method === "GET" && pathname === "/api/payments/me") {
+    const session = verifyPaidSession(paidSessionFromRequest(req));
+    if (!session) return sendJson(res, 200, { active: false });
+    try {
+      const purchase = await findPayment(session.reference);
+      if (!purchase || purchase.status !== "success" || purchase.customer_email !== session.email || purchase.plan_id !== session.planId) {
+        return sendJson(res, 200, { active: false });
+      }
+      return sendJson(res, 200, {
+        active: true,
+        email: purchase.customer_email,
+        planId: purchase.plan_id,
+        plan: PAYMENT_PLANS[purchase.plan_id].name
+      });
+    } catch (error) {
+      return sendJson(res, 503, { error: error.message || "Could not check your purchase." });
+    }
+  }
+
   if (pathname.startsWith("/api/")) return sendJson(res, 404, { error: "API route not found." });
   if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Method not allowed." });
   return staticFile(res, pathname);
