@@ -104,6 +104,17 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 .upgrade-card[data-plan-card="vip2"]{background:linear-gradient(160deg,rgba(54,42,24,.93),rgba(27,33,29,.95))}
 .upgrade-card[data-plan-card="vip3"]{background:linear-gradient(155deg,rgba(67,31,37,.94),rgba(35,30,25,.96))}
 @media(max-width:700px){.app:before{background-position:48% center}.side{background:rgba(13,25,19,.92)}}
+
+.checkout-form{margin-top:18px;padding-top:16px;border-top:1px solid #52604c;display:grid;gap:8px}
+.checkout-form label{font-size:12px;color:#e9dfca;font-weight:700}
+.checkout-form input{width:100%;padding:12px;border:1px solid #596252;border-radius:10px;background:#111a15;color:#fff;outline:none}
+.checkout-form input:focus{border-color:#dfc37c;box-shadow:0 0 0 2px #dfc37c22}
+.checkout-form button{padding:12px 15px;border-radius:10px;border:1px solid #d9bb73;background:#e0c47d;color:#21190e;font-weight:800}
+.checkout-form button:disabled{opacity:.65;cursor:wait}
+.checkout-form small{font-size:11px;line-height:1.5;color:#acaea4}
+.checkout-form #planPayError{font-size:12px;color:#ffaaaa;min-height:16px}
+.checkout-note{margin-top:16px;padding:13px;border-radius:10px;font-size:12px;line-height:1.5}
+.owner-free,.paid-active{background:#203628;border:1px solid #587c57;color:#ddf0d8}
 </style>
 </head>
 <body>
@@ -156,7 +167,7 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 <div class="voice-overlay" id="voiceOverlay" aria-live="polite"><div class="voice-brand">Complant <span>AI</span></div><button class="voice-close" id="voiceClose" aria-label="Close voice mode">×</button><div class="voice-orb" id="voiceOrb"></div><h2 class="voice-title">Complant AI Voice</h2><div class="voice-status" id="voiceStatus">Ready when you are</div><div class="voice-transcript" id="voiceTranscript">Tap Start listening and speak naturally.</div><div class="voice-controls"><button id="voiceListen">🎙 Start listening</button><button class="end" id="voiceEnd">End</button></div><div class="voice-help">Voice uses your browser's microphone and speech services. Keep this tab open.</div></div>
 <script>
 (function(){
-var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="",attachedText="",attachedName="",voiceSession=false,voiceRestart=false,voiceTimer=null,ownerMode="guest",ownerSession="",thinkMode=false;
+var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="",attachedText="",attachedName="",voiceSession=false,voiceRestart=false,voiceTimer=null,ownerMode="guest",ownerSession="",thinkMode=false,paidPlan=null;
 var $=function(id){return document.getElementById(id)};
 try{thinkMode=localStorage.getItem("complant_ai_think_mode")==="on"}catch(e){}
 function syncThinkButton(){var b=$("thinkToggle");if(!b)return;b.classList.toggle("active",thinkMode);b.setAttribute("aria-pressed",thinkMode?"true":"false");b.textContent=thinkMode?"✦ Think on ✓":"✦ Think";b.title=thinkMode?"Think mode is ON — careful, structured answers.":"Think mode is OFF — turn it on for more considered answers."}
@@ -178,14 +189,32 @@ function updatePlanDisplay(plans){
  var owner=ownerMode==="owner";
  var plan=plans.find(function(p){return p.id===selected});
  $("currentPlanName").textContent=plan?plan.name+(plan.id==="free"?" plan":" selected"):"No upgrade selected";
- $("currentPlanDetail").textContent=!plan?"Choose an upgrade below to see your selection here.":(owner&&plan.id!=="free"?"Ona Wahab owner access: this plan is marked complimentary for your verified owner session.":(!owner&&plan.id!=="free"?"Plan selected. Guest payment and feature activation still need to be connected.":"Your free plan is selected."));
+ $("currentPlanDetail").textContent=!plan?"Choose an upgrade below to see your selection here.":(owner&&plan.id!=="free"?"Ona Wahab owner access: complimentary upgrade.":(paidPlan&&paidPlan.planId===plan.id?"Payment confirmed. Your "+plan.name+" purchase is active.":(!owner&&plan.id!=="free"?"Plan selected. Complete checkout to activate it.":"Your free plan is selected.")));
  var detail=$("planDetailPanel");
  if(detail){
-  if(!plan){detail.innerHTML='<div class="plan-detail-empty">Select Premium, VIP 1, VIP 2 or VIP 3 to preview what that plan is intended to include.</div>'}
+  if(!plan){detail.innerHTML='<div class="plan-detail-empty">Select Premium, VIP 1, VIP 2 or VIP 3 to preview plan details and checkout.</div>'}
   else{
    var available=plan.available||[];
    var planned=plan.planned||[];
    detail.innerHTML='<div class="plan-detail-title">'+plan.name+' plan preview</div><p class="plan-detail-subtitle">'+plan.summary+'</p><div class="plan-detail-columns"><div><h4>AVAILABLE IN THE APP NOW</h4><ul>'+available.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div><div class="planned"><h4>PLANNED FOR THIS TIER</h4><ul>'+planned.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div></div>';
+   if(plan.id!=="free"&&owner){
+    detail.innerHTML+='<div class="checkout-note owner-free">Owner verified — this upgrade is complimentary. No payment is required.</div>';
+   }else if(plan.id!=="free"&&paidPlan&&paidPlan.planId===plan.id){
+    detail.innerHTML+='<div class="checkout-note paid-active">✓ Payment confirmed for '+plan.name+'. This plan is active for '+paidPlan.email+'.</div>';
+   }else if(plan.id!=="free"){
+    detail.innerHTML+='<div class="checkout-form"><label for="planPayEmail">Email for your payment receipt</label><input id="planPayEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><button id="planPayNow" type="button">Pay '+plan.price+' securely with Paystack</button><small>One-time payment in Ghana cedis. No automatic renewal. Paystack handles card and supported mobile-money checkout.</small><div id="planPayError" role="alert"></div></div>';
+    $("planPayNow").onclick=function(){
+     var email=$("planPayEmail").value.trim();
+     var payButton=this;
+     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $("planPayError").textContent="Enter a valid email address."; return; }
+     payButton.disabled=true;payButton.textContent="Opening secure checkout...";
+     $("planPayError").textContent="";
+     fetch("/api/payments/initialize",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},ownerSession?{"X-Complant-Owner-Session":ownerSession}:{}),body:JSON.stringify({email:email,planId:plan.id})})
+      .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not start payment.");return d})})
+      .then(function(d){if(!d.authorization_url)throw new Error("Paystack did not return a checkout link.");window.location.href=d.authorization_url;})
+      .catch(function(e){$("planPayError").textContent=e.message;payButton.disabled=false;payButton.textContent="Pay "+plan.price+" securely with Paystack";});
+    };
+   }
   }
  }
  Array.prototype.forEach.call($("upgradeCards").querySelectorAll("[data-plan-card]"),function(card){
@@ -249,7 +278,25 @@ document.querySelectorAll("[data-prompt]").forEach(function(b){b.onclick=functio
 $("createKey").onclick=function(){var b=this;b.disabled=true;b.textContent="Creating...";fetch("/api/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not create key");return d})}).then(function(d){keyValue=d.key;$("keyOutput").style.display="block";$("keyOutput").textContent=keyValue;$("copyKey").style.display="inline-block";toast("Key created. Copy it now.")}).catch(function(e){toast(e.message)}).finally(function(){b.disabled=false;b.textContent="Create new secret key";});};
 $("copyKey").onclick=function(){navigator.clipboard.writeText(keyValue).then(function(){toast("API key copied")}).catch(function(){toast("Select and copy the key manually")})};
 fetch("/api/status").then(function(r){return r.json()}).then(function(s){$("dot").classList.toggle("ok",s.ready);$("status").textContent=s.ready?(s.mediaReady?"AI connected · media ready":"AI connected · media setup needed"):"Provider key needed";$("createKey").disabled=!s.apiKeysEnabled}).catch(function(){$("status").textContent="Connection unavailable"});
-try{chats=JSON.parse(localStorage.getItem("complant_ai_chats")||"[]")}catch(e){}history();loadIdentity();fresh();
+
+function loadPaidPlan(){
+ var query=new URLSearchParams(window.location.search);
+ fetch("/api/payments/me",{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(data){
+  if(data&&data.active){
+   paidPlan=data;
+   try{localStorage.setItem("complant_ai_selected_plan",data.planId)}catch(e){}
+   if($("upgradeView").classList.contains("active"))renderUpgrades();
+   if(query.get("payment")==="success")toast("Payment confirmed. Your "+data.plan+" plan is active.");
+  }else if(query.get("payment")==="failed"){toast("Payment was not confirmed. No upgrade was activated.");}
+  if(query.has("payment")){
+   query.delete("payment");
+   var clean=window.location.pathname+(query.toString()?"?"+query.toString():"");
+   window.history.replaceState({},document.title,clean);
+  }
+ }).catch(function(){});
+}
+
+try{chats=JSON.parse(localStorage.getItem("complant_ai_chats")||"[]")}catch(e){}history();loadIdentity();fresh();loadPaidPlan();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}
 })();
 </script>
