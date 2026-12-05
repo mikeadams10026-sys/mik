@@ -12,6 +12,10 @@ const AI_MODEL = process.env.AI_MODEL || (IS_GROQ ? "openai/gpt-oss-120b" : "gpt
 const KEY_SECRET = process.env.API_KEY_SECRET || PROVIDER_KEY;
 const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
 const limits = new Map();
+const FAL_KEY = process.env.FAL_KEY || "";
+const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
+const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
+const mediaJobs = new Map();
 
 function sendJson(res, status, data) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
@@ -33,12 +37,22 @@ function readJson(req, max) {
   });
 }
 function cleanMessages(messages) {
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40) throw new Error("Send between 1 and 40 chat messages.");
-  return messages.map(m => {
+  if (!Array.isArray(messages) || messages.length < 1) throw new Error("Send at least one chat message.");
+  const valid = messages.map(m => {
     const role = m && (m.role === "assistant" ? "assistant" : m.role === "user" ? "user" : "");
     if (!role || typeof m.content !== "string") throw new Error("Each message needs a user or assistant role and text content.");
-    return { role, content: m.content.slice(0, 12000) };
+    return { role, content: m.content.slice(-5000) };
   });
+  // Keep recent context small enough for Groq's 8,000-token request ceiling.
+  let total = 0;
+  const kept = [];
+  for (let i = valid.length - 1; i >= 0 && kept.length < 10; i--) {
+    const allowance = Math.min(valid[i].content.length, 14000 - total);
+    if (allowance <= 0) break;
+    kept.unshift({ role: valid[i].role, content: valid[i].content.slice(-allowance) });
+    total += allowance;
+  }
+  return kept;
 }
 function createKey(name) {
   const payload = Buffer.from(JSON.stringify({ v: 1, name: String(name || "My Complant app").slice(0, 50), iat: Date.now(), exp: Date.now() + 365 * 86400000 })).toString("base64url");
@@ -69,6 +83,66 @@ async function askProvider(body, res, forceStream) {
   }
   const result = await upstream.json().catch(() => null); return sendJson(res, result ? 200 : 502, result || { error: "The provider returned an unreadable response." });
 }
+
+async function submitMedia(type, body, res, requestIp) {
+  if (!FAL_KEY) return sendJson(res, 503, { error: "Image and video creation need a FAL_KEY. Add it to the Render environment settings." });
+  if (!rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 3000) : "";
+  if (!prompt) return sendJson(res, 400, { error: "Enter a description first." });
+  const model = type === "video" ? FAL_VIDEO_MODEL : FAL_IMAGE_MODEL;
+  const input = { prompt };
+  if (type === "video") {
+    const duration = Number(body.duration);
+    input.duration = [3, 5, 10, 15, 20].includes(duration) ? duration : 5;
+    input.aspect_ratio = ["16:9", "9:16", "1:1"].includes(body.aspect_ratio) ? body.aspect_ratio : "16:9";
+  } else {
+    input.image_size = ["square_hd", "portrait_4_3", "landscape_4_3", "portrait_16_9", "landscape_16_9"].includes(body.image_size) ? body.image_size : "square_hd";
+    input.num_images = 1;
+  }
+  let upstream;
+  try {
+    upstream = await fetch("https://queue.fal.run/" + model, {
+      method: "POST",
+      headers: { "Authorization": "Key " + FAL_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(30000)
+    });
+  } catch (_) {
+    return sendJson(res, 502, { error: "Could not reach the media generation service. Please try again." });
+  }
+  const data = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) return sendJson(res, upstream.status, { error: "Media generation could not start.", details: data.detail || data.error || data.message || JSON.stringify(data).slice(0, 500) });
+  if (!data.request_id || !data.status_url || !data.response_url) return sendJson(res, 502, { error: "The media service returned an incomplete job." });
+  mediaJobs.set(data.request_id, { type, model, status_url: data.status_url, response_url: data.response_url, created: Date.now() });
+  return sendJson(res, 202, { request_id: data.request_id, status: "IN_QUEUE", type });
+}
+async function mediaStatus(req, res, url) {
+  const id = url.searchParams.get("id") || "";
+  const job = mediaJobs.get(id);
+  if (!job) return sendJson(res, 404, { error: "This generation job was not found. Start a new one." });
+  if (Date.now() - job.created > 30 * 60 * 1000) { mediaJobs.delete(id); return sendJson(res, 410, { error: "This generation job has expired. Start a new one." }); }
+  let statusResponse, statusData;
+  try {
+    statusResponse = await fetch(job.status_url, { headers: { "Authorization": "Key " + FAL_KEY }, signal: AbortSignal.timeout(20000) });
+    statusData = await statusResponse.json();
+  } catch (_) { return sendJson(res, 502, { error: "Could not check generation progress. Try again." }); }
+  if (!statusResponse.ok) return sendJson(res, 502, { error: "Could not check generation progress." });
+  if (statusData.status !== "COMPLETED") {
+    if (statusData.status === "FAILED") { mediaJobs.delete(id); return sendJson(res, 502, { error: statusData.error || "Generation failed. Please try another prompt." }); }
+    return sendJson(res, 200, { status: statusData.status || "IN_PROGRESS", type: job.type });
+  }
+  let resultResponse, result;
+  try {
+    resultResponse = await fetch(job.response_url, { headers: { "Authorization": "Key " + FAL_KEY }, signal: AbortSignal.timeout(20000) });
+    result = await resultResponse.json();
+  } catch (_) { return sendJson(res, 502, { error: "The generation finished, but its result could not be downloaded." }); }
+  if (!resultResponse.ok) return sendJson(res, 502, { error: "The generation finished, but its result could not be retrieved." });
+  const mediaUrl = job.type === "video" ? result.video && result.video.url : result.images && result.images[0] && result.images[0].url;
+  if (!mediaUrl) return sendJson(res, 502, { error: "The service completed but did not return a media file." });
+  mediaJobs.delete(id);
+  return sendJson(res, 200, { status: "COMPLETED", type: job.type, media_url: mediaUrl });
+}
+
 function staticFile(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
   const file = path.resolve(PUBLIC_DIR, relative);
@@ -84,13 +158,22 @@ function staticFile(res, pathname) {
 const server = http.createServer(async (req, res) => {
   let pathname = "/"; try { pathname = new URL(req.url, "http://localhost").pathname; } catch (_) {}
   if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" }); return res.end(); }
-  if (req.method === "GET" && pathname === "/api/status") return sendJson(res, 200, { name: "Complant AI", ready: Boolean(PROVIDER_KEY), apiKeysEnabled: Boolean(KEY_SECRET), model: AI_MODEL });
+  if (req.method === "GET" && pathname === "/api/status") return sendJson(res, 200, { name: "Complant AI", ready: Boolean(PROVIDER_KEY), apiKeysEnabled: Boolean(KEY_SECRET), model: AI_MODEL, mediaReady: Boolean(FAL_KEY) });
   if (req.method === "POST" && pathname === "/api/keys") {
     if (!KEY_SECRET) return sendJson(res, 503, { error: "Add an AI provider key to Render before creating API keys." });
     if (!rate("keys:" + ip(req), 3, 86400000)) return sendJson(res, 429, { error: "You can create up to 3 keys per day from this connection." });
     let body; try { body = await readJson(req, 5000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
     return sendJson(res, 201, { key: createKey(body.name), expiresInDays: 365, warning: "Copy this key now. It is shown once and cannot be individually revoked without an account." });
   }
+  if (req.method === "POST" && pathname === "/api/media/image") {
+    let body; try { body = await readJson(req, 10000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    return submitMedia("image", body, res, ip(req));
+  }
+  if (req.method === "POST" && pathname === "/api/media/video") {
+    let body; try { body = await readJson(req, 10000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    return submitMedia("video", body, res, ip(req));
+  }
+  if (req.method === "GET" && pathname === "/api/media/status") return mediaStatus(req, res, new URL(req.url, "http://localhost"));
   if (req.method === "POST" && pathname === "/api/chat") {
     if (!rate("chat:" + ip(req), 30, 60000)) return sendJson(res, 429, { error: "Too many messages. Please wait a minute and try again." });
     let body; try { body = await readJson(req, 100000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
