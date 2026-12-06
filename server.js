@@ -286,7 +286,6 @@ async function submitMedia(type, body, res, requestIp, req) {
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 3000) : "";
   if (!prompt) return sendJson(res, 400, { error: "Enter a description first." });
   const isOwner = verifyOwnerSession(ownerTokenFromRequest(req));
-  if (!isOwner && !rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
   let paymentReference = null;
   if (!isOwner) {
     if (!paymentPool) return sendJson(res, 503, { error: "Customer media payments need DATABASE_URL configured in Render." });
@@ -294,6 +293,7 @@ async function submitMedia(type, body, res, requestIp, req) {
     if (!mediaSession || mediaSession.mediaType !== type) {
       return sendJson(res, 402, { error: "Customer generation costs GH₵9.50 per image or video. Complete Paystack checkout to continue.", payment_required: true, amount: MEDIA_PRICE_AMOUNT, currency: "GHS" });
     }
+    if (!rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
     try {
       const claimed = await paymentPool.query(
         "UPDATE complant_payments SET status = 'processing' WHERE reference = $1 AND customer_email = $2 AND plan_id = $3 AND amount = $4 AND currency = 'GHS' AND status = 'success' RETURNING reference",
