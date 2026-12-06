@@ -413,7 +413,7 @@ const server = http.createServer(async (req, res) => {
     let body; try { body = await readJson(req, 6000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
     const email = String(body.email || "").trim().toLowerCase();
     const mediaType = String(body.mediaType || "").trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error: "Enter a valid email address for your payment receipt." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error: "Enter a valid email address for your payment receipt." });
     if (!["image", "video"].includes(mediaType)) return sendJson(res, 400, { error: "Choose image or video generation." });
     try {
       await ensurePaymentsTable();
