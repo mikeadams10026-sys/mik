@@ -272,14 +272,16 @@ $("voiceMode").onclick=openVoice;$("voiceClose").onclick=closeVoice;$("voiceEnd"
 $("newChat").onclick=fresh;$("chatTab").onclick=function(){view("chat");$("sidebar").classList.remove("open")};$("keysTab").onclick=function(){view("keys");$("sidebar").classList.remove("open")};$("createTab").onclick=function(){view("create");$("sidebar").classList.remove("open")};$("upgradeTab").onclick=function(){renderUpgrades();view("upgrades");$("sidebar").classList.remove("open")};$("profileChoice").onclick=openIdentity;$("menu").onclick=function(){$("sidebar").classList.toggle("open")};
 $("attach").onclick=function(){$("filePicker").click()};
 $("filePicker").onchange=function(){var file=this.files&&this.files[0];if(!file)return;if(file.size>500000){toast("Please choose a file smaller than 500 KB.");this.value="";return}var ext=file.name.split(".").pop().toLowerCase();if(["txt","md","csv","json"].indexOf(ext)<0){toast("Supported files: TXT, MD, CSV and JSON.");this.value="";return}var reader=new FileReader();reader.onload=function(){attachedText=String(reader.result||"").slice(0,12000);attachedName=file.name;$("attach").textContent="📎 1";toast("File attached. Send a message to use it.")};reader.onerror=function(){toast("Could not read this file.")};reader.readAsText(file);};
-function startMediaGeneration(type,prompt,payload){
+function startMediaGeneration(type,prompt,payload,onPaymentRequired){
  var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
  button.disabled=true;button.textContent="Starting...";output.textContent="Sending your prompt...";
+ var handingOffCheckout=false;
  var headers={"Content-Type":"application/json"};
  if(ownerMode==="owner"&&ownerSession)headers["X-Complant-Owner-Session"]=ownerSession;
  fetch("/api/media/"+type,{method:"POST",credentials:"same-origin",headers:headers,body:JSON.stringify(payload)})
- .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error((d.error||"Could not start generation")+(d.details?" "+d.details:""));return d})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok){var error=new Error((d.error||"Could not start generation")+(d.details?" "+d.details:""));error.status=r.status;throw error}return d})})
  .then(function(job){
+  try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
   output.textContent="Generating...";var started=Date.now();
   function poll(){
    fetch("/api/media/status?id="+encodeURIComponent(job.request_id),{credentials:"same-origin"})
@@ -296,8 +298,25 @@ function startMediaGeneration(type,prompt,payload){
    }).catch(function(e){output.textContent=e.message});
   }
   poll();
- }).catch(function(e){output.textContent=e.message})
- .finally(function(){button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video"});
+ }).catch(function(e){
+  if(e.status===402&&typeof onPaymentRequired==="function"){handingOffCheckout=true;onPaymentRequired();return}
+  output.textContent=e.message;
+ })
+ .finally(function(){if(!handingOffCheckout){button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video"}});
+}
+function checkoutMedia(type,prompt,payload){
+ var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
+ var email=window.prompt("Enter your email address for the GH₵9.50 "+type+" payment receipt:");
+ if(!email||!email.trim()){
+  try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
+  button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";
+  output.textContent="Checkout cancelled. No payment was taken.";return;
+ }
+ button.disabled=true;button.textContent="Opening checkout...";output.textContent="Preparing secure Paystack checkout...";
+ fetch("/api/media/payment/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),mediaType:type})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not start media payment.");return d})})
+ .then(function(d){if(!d.authorization_url)throw new Error("Paystack did not return a checkout link.");window.location.href=d.authorization_url;})
+ .catch(function(e){try{sessionStorage.removeItem("complant_ai_pending_media")}catch(ignore){}output.textContent=e.message;button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";});
 }
 function createMedia(type){
  var prompt=$(type==="image"?"imagePrompt":"videoPrompt").value.trim();
@@ -305,15 +324,9 @@ function createMedia(type){
  var payload={prompt:prompt};
  if(type==="video"){payload.duration=Number($("videoDuration").value);payload.aspect_ratio=$("videoAspect").value}
  if(ownerMode==="owner"&&ownerSession){startMediaGeneration(type,prompt,payload);return}
- var email=window.prompt("Enter your email address for the GH₵9.50 "+type+" payment receipt:");
- if(!email||!email.trim()){toast("Checkout cancelled. No payment was taken.");return}
- try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:type,prompt:prompt,payload:payload}))}catch(e){toast("Your browser could not save the pending generation. Please enable session storage and try again.");return}
- var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
- button.disabled=true;button.textContent="Opening checkout...";output.textContent="Preparing secure Paystack checkout...";
- fetch("/api/media/payment/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),mediaType:type})})
- .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not start media payment.");return d})})
- .then(function(d){if(!d.authorization_url)throw new Error("Paystack did not return a checkout link.");window.location.href=d.authorization_url;})
- .catch(function(e){try{sessionStorage.removeItem("complant_ai_pending_media")}catch(ignore){}output.textContent=e.message;button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";});
+ try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:type,prompt:prompt,payload:payload}))}
+ catch(e){toast("Your browser could not save the pending generation. Please enable session storage and try again.");return}
+ startMediaGeneration(type,prompt,payload,function(){checkoutMedia(type,prompt,payload)});
 }
 function resumePaidMedia(){
  var query=new URLSearchParams(window.location.search);
