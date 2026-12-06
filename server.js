@@ -326,7 +326,8 @@ async function submitMedia(type, body, res, requestIp, req) {
       signal: AbortSignal.timeout(30000)
     });
   } catch (_) {
-    return sendJson(res, 502, { error: "Could not reach the media generation service. Please try again." });
+    if (paymentReference) await restoreMediaPayment(paymentReference).catch(() => {});
+    return sendJson(res, 502, { error: "Could not reach the media generation service. Your media payment has been released for another attempt." });
   }
   const data = await upstream.json().catch(() => ({}));
   if (!upstream.ok) {
@@ -364,6 +365,9 @@ async function mediaStatus(req, res, url) {
   const mediaUrl = job.type === "video" ? result.video && result.video.url : result.images && result.images[0] && result.images[0].url;
   if (!mediaUrl) return sendJson(res, 502, { error: "The service completed but did not return a media file." });
   mediaJobs.delete(id);
+  if (job.paymentReference && paymentPool) {
+    await paymentPool.query("UPDATE complant_payments SET status = 'used' WHERE reference = $1 AND status = 'processing'", [job.paymentReference]).catch(() => {});
+  }
   return sendJson(res, 200, { status: "COMPLETED", type: job.type, media_url: mediaUrl });
 }
 
