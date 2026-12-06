@@ -145,10 +145,10 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Message Complant AI..."></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><span><input id="filePicker" type="file" accept=".txt,.md,.csv,.json" hidden><button id="thinkToggle" class="think-toggle" type="button" aria-pressed="false" title="Use extra careful reasoning for a more considered answer">✦ Think</button> <button id="attach" title="Attach a text file">📎</button> <button id="mic" title="Speak your message">🎙</button> <button class="send" id="send">Send ↑</button></span></div></div><div class="disclaimer">Complant AI can make mistakes. Check important information.</div></div>
 </section>
 <section class="view keys" id="createView"><div class="keys-inner">
-<h1>Create with AI</h1><p>Describe an image or a short video. Media generation requires a separate paid fal.ai API key.</p>
+<h1>Create with AI</h1><p>Customer image and video generations cost GH₵9.50 each. Verified owner/board access is complimentary. Enter a receipt email and complete secure Paystack checkout before each customer generation.</p>
 <div class="card"><h3>✦ Generate an image</h3><p>Describe the image you want Complant AI to create.</p><textarea class="field" id="imagePrompt" rows="3" placeholder="A cinematic product photo of..."></textarea><button class="gold" id="makeImage">Generate image</button><div id="imageResult" style="margin-top:14px"></div></div>
 <div class="card"><h3>▣ Generate a video</h3><p>Describe the scene, movement, camera style and mood.</p><textarea class="field" id="videoPrompt" rows="3" placeholder="A cinematic 5-second video of..."></textarea><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:9px"><select class="field" id="videoAspect" style="width:auto"><option value="16:9">Landscape 16:9</option><option value="9:16">Vertical 9:16</option><option value="1:1">Square 1:1</option></select><select class="field" id="videoDuration" style="width:auto"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div><button class="gold" id="makeVideo">Generate video</button><div id="videoResult" style="margin-top:14px"></div></div>
-<div class="warning">Generated images and videos are billed by the media provider. Set FAL_KEY in Render before using these tools. Never place the key in this page.</div>
+<div class="warning">Media generation uses Complant Technologies’ fal.ai account and may incur provider charges. Set FAL_KEY, PAYSTACK_SECRET_KEY and DATABASE_URL in Render. Long-form 4-minute to 2-hour movies are not enabled yet; the current video model creates short clips only. Never place secret keys in this page.</div>
 </div></section>
 <section class="view keys" id="keysView"><div class="keys-inner"><h1>Developer API</h1><p>Create a Complant API key and connect your own apps. No sign-in required.</p>
 <div class="card"><h3>Create an API key</h3><p>Give your key a name. Your secret key is displayed only once.</p><input class="field" id="keyName" maxlength="50" value="My Complant app"><button class="gold" id="createKey">Create new secret key</button><div class="output" id="keyOutput"></div><button class="gold" id="copyKey" style="display:none">Copy API key</button></div>
@@ -272,7 +272,63 @@ $("voiceMode").onclick=openVoice;$("voiceClose").onclick=closeVoice;$("voiceEnd"
 $("newChat").onclick=fresh;$("chatTab").onclick=function(){view("chat");$("sidebar").classList.remove("open")};$("keysTab").onclick=function(){view("keys");$("sidebar").classList.remove("open")};$("createTab").onclick=function(){view("create");$("sidebar").classList.remove("open")};$("upgradeTab").onclick=function(){renderUpgrades();view("upgrades");$("sidebar").classList.remove("open")};$("profileChoice").onclick=openIdentity;$("menu").onclick=function(){$("sidebar").classList.toggle("open")};
 $("attach").onclick=function(){$("filePicker").click()};
 $("filePicker").onchange=function(){var file=this.files&&this.files[0];if(!file)return;if(file.size>500000){toast("Please choose a file smaller than 500 KB.");this.value="";return}var ext=file.name.split(".").pop().toLowerCase();if(["txt","md","csv","json"].indexOf(ext)<0){toast("Supported files: TXT, MD, CSV and JSON.");this.value="";return}var reader=new FileReader();reader.onload=function(){attachedText=String(reader.result||"").slice(0,12000);attachedName=file.name;$("attach").textContent="📎 1";toast("File attached. Send a message to use it.")};reader.onerror=function(){toast("Could not read this file.")};reader.readAsText(file);};
-function createMedia(type){var prompt=$(type==="image"?"imagePrompt":"videoPrompt").value.trim();if(!prompt){toast("Describe what you want to create first.");return}var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");button.disabled=true;button.textContent="Starting...";output.textContent="Sending your prompt...";var payload={prompt:prompt};if(type==="video"){payload.duration=Number($("videoDuration").value);payload.aspect_ratio=$("videoAspect").value}fetch("/api/media/"+type,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error((d.error||"Could not start generation")+(d.details?" "+d.details:""));return d})}).then(function(job){output.textContent="Generating...";var started=Date.now();function poll(){fetch("/api/media/status?id="+encodeURIComponent(job.request_id)).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Generation failed");return d})}).then(function(d){if(d.status==="COMPLETED"){output.innerHTML="";if(type==="image"){var img=document.createElement("img");img.src=d.media_url;img.alt="Generated image";img.style.maxWidth="100%";img.style.borderRadius="12px";output.appendChild(img)}else{var video=document.createElement("video");video.src=d.media_url;video.controls=true;video.style.width="100%";video.style.borderRadius="12px";output.appendChild(video)}var link=document.createElement("a");link.href=d.media_url;link.target="_blank";link.rel="noopener";link.textContent="Open generated "+type;link.style.display="block";link.style.marginTop="10px";output.appendChild(link)}else if(Date.now()-started>240000){output.textContent="This is taking longer than expected. Please try again later."}else{output.textContent="Generating... "+(d.status||"IN_PROGRESS");setTimeout(poll,5000)}}).catch(function(e){output.textContent=e.message})}poll()}).catch(function(e){output.textContent=e.message}).finally(function(){button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video"})}
+function startMediaGeneration(type,prompt,payload){
+ var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
+ button.disabled=true;button.textContent="Starting...";output.textContent="Sending your prompt...";
+ var headers={"Content-Type":"application/json"};
+ if(ownerMode==="owner"&&ownerSession)headers["X-Complant-Owner-Session"]=ownerSession;
+ fetch("/api/media/"+type,{method:"POST",credentials:"same-origin",headers:headers,body:JSON.stringify(payload)})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error((d.error||"Could not start generation")+(d.details?" "+d.details:""));return d})})
+ .then(function(job){
+  output.textContent="Generating...";var started=Date.now();
+  function poll(){
+   fetch("/api/media/status?id="+encodeURIComponent(job.request_id),{credentials:"same-origin"})
+   .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Generation failed");return d})})
+   .then(function(d){
+    if(d.status==="COMPLETED"){
+     output.innerHTML="";
+     if(type==="image"){var img=document.createElement("img");img.src=d.media_url;img.alt="Generated image";img.style.maxWidth="100%";img.style.borderRadius="12px";output.appendChild(img)}
+     else{var video=document.createElement("video");video.src=d.media_url;video.controls=true;video.style.width="100%";video.style.borderRadius="12px";output.appendChild(video)}
+     var link=document.createElement("a");link.href=d.media_url;link.target="_blank";link.rel="noopener";link.textContent="Open generated "+type;link.style.display="block";link.style.marginTop="10px";output.appendChild(link);
+     toast(type==="image"?"Image created successfully.":"Video created successfully.");
+    }else if(Date.now()-started>240000){output.textContent="This is taking longer than expected. The job may still be processing; check again shortly."}
+    else{output.textContent="Generating... "+(d.status||"IN_PROGRESS");setTimeout(poll,5000)}
+   }).catch(function(e){output.textContent=e.message});
+  }
+  poll();
+ }).catch(function(e){output.textContent=e.message})
+ .finally(function(){button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video"});
+}
+function createMedia(type){
+ var prompt=$(type==="image"?"imagePrompt":"videoPrompt").value.trim();
+ if(!prompt){toast("Describe what you want to create first.");return}
+ var payload={prompt:prompt};
+ if(type==="video"){payload.duration=Number($("videoDuration").value);payload.aspect_ratio=$("videoAspect").value}
+ if(ownerMode==="owner"&&ownerSession){startMediaGeneration(type,prompt,payload);return}
+ var email=window.prompt("Enter your email address for the GH₵9.50 "+type+" payment receipt:");
+ if(!email||!email.trim()){toast("Checkout cancelled. No payment was taken.");return}
+ try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:type,prompt:prompt,payload:payload}))}catch(e){toast("Your browser could not save the pending generation. Please enable session storage and try again.");return}
+ var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
+ button.disabled=true;button.textContent="Opening checkout...";output.textContent="Preparing secure Paystack checkout...";
+ fetch("/api/media/payment/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),mediaType:type})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not start media payment.");return d})})
+ .then(function(d){if(!d.authorization_url)throw new Error("Paystack did not return a checkout link.");window.location.href=d.authorization_url;})
+ .catch(function(e){try{sessionStorage.removeItem("complant_ai_pending_media")}catch(ignore){}output.textContent=e.message;button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";});
+}
+function resumePaidMedia(){
+ var query=new URLSearchParams(window.location.search);
+ if(query.get("payment")!=="success"||!query.has("media"))return;
+ var type=query.get("media"),pending=null;
+ try{pending=JSON.parse(sessionStorage.getItem("complant_ai_pending_media")||"null")}catch(e){}
+ query.delete("payment");query.delete("media");
+ var clean=window.location.pathname+(query.toString()?"?"+query.toString():"");
+ window.history.replaceState({},document.title,clean);
+ if(!pending||pending.type!==type){toast("Payment was confirmed. Re-enter your prompt to start a new generation.");return}
+ try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
+ toast("Payment confirmed. Starting your "+type+" generation...");
+ $(type==="image"?"imageResult":"videoResult").textContent="Payment confirmed. Starting generation...";
+ startMediaGeneration(type,pending.prompt,pending.payload||{prompt:pending.prompt});
+}
 $("makeImage").onclick=function(){createMedia("image")};$("makeVideo").onclick=function(){createMedia("video")};
 document.querySelectorAll("[data-prompt]").forEach(function(b){b.onclick=function(){send(b.getAttribute("data-prompt"))}});
 $("createKey").onclick=function(){var b=this;b.disabled=true;b.textContent="Creating...";fetch("/api/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not create key");return d})}).then(function(d){keyValue=d.key;$("keyOutput").style.display="block";$("keyOutput").textContent=keyValue;$("copyKey").style.display="inline-block";toast("Key created. Copy it now.")}).catch(function(e){toast(e.message)}).finally(function(){b.disabled=false;b.textContent="Create new secret key";});};
@@ -287,8 +343,8 @@ function loadPaidPlan(){
    try{localStorage.setItem("complant_ai_selected_plan",data.planId)}catch(e){}
    if($("upgradeView").classList.contains("active"))renderUpgrades();
    if(query.get("payment")==="success")toast("Payment confirmed. Your "+data.plan+" plan is active.");
-  }else if(query.get("payment")==="failed"){toast("Payment was not confirmed. No upgrade was activated.");}
-  if(query.has("payment")){
+  }else if(query.get("payment")==="failed"){toast(query.has("media")?"Media payment was not confirmed. No generation was started.":"Payment was not confirmed. No upgrade was activated.");}
+  if(query.has("payment")&&!query.has("media")){
    query.delete("payment");
    var clean=window.location.pathname+(query.toString()?"?"+query.toString():"");
    window.history.replaceState({},document.title,clean);
@@ -296,7 +352,7 @@ function loadPaidPlan(){
  }).catch(function(){});
 }
 
-try{chats=JSON.parse(localStorage.getItem("complant_ai_chats")||"[]")}catch(e){}history();loadIdentity();fresh();loadPaidPlan();
+try{chats=JSON.parse(localStorage.getItem("complant_ai_chats")||"[]")}catch(e){}history();loadIdentity();fresh();loadPaidPlan();resumePaidMedia();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}
 })();
 </script>
