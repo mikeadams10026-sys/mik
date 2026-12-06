@@ -16,6 +16,7 @@ const limits = new Map();
 const FAL_KEY = process.env.FAL_KEY || "";
 const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
+const MEDIA_PRICE_AMOUNT = 950; // GH₵9.50 in Paystack pesewas
 const mediaJobs = new Map();
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
@@ -190,6 +191,45 @@ function verifyPaidSession(token) {
 function paidCookie(token) {
   return "complant_paid=" + encodeURIComponent(token) + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
 }
+function createMediaSession(purchase) {
+  const mediaType = purchase.plan_id === "media_image" ? "image" : "video";
+  const payload = Buffer.from(JSON.stringify({
+    email: purchase.customer_email,
+    mediaType,
+    reference: purchase.reference,
+    exp: Date.now() + 30 * 60 * 1000
+  })).toString("base64url");
+  const signature = crypto.createHmac("sha256", PAYSTACK_SECRET_KEY).update(payload).digest("base64url");
+  return "cmp_media_" + payload + "." + signature;
+}
+function mediaCookie(token) {
+  return "complant_media=" + encodeURIComponent(token) + "; Path=/; Max-Age=1800; HttpOnly; Secure; SameSite=Lax";
+}
+function mediaSessionFromRequest(req) {
+  const entry = String(req.headers.cookie || "").split(";").map(x => x.trim()).find(x => x.startsWith("complant_media="));
+  if (!entry) return "";
+  try { return decodeURIComponent(entry.slice("complant_media=".length)); } catch (_) { return ""; }
+}
+function verifyMediaSession(token) {
+  if (!PAYSTACK_SECRET_KEY || typeof token !== "string" || !token.startsWith("cmp_media_")) return null;
+  const parts = token.slice("cmp_media_".length).split(".");
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac("sha256", PAYSTACK_SECRET_KEY).update(parts[0]).digest();
+  const actual = Buffer.from(parts[1], "base64url");
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (!payload.email || !payload.reference || !["image", "video"].includes(payload.mediaType) || Number(payload.exp) <= Date.now()) return null;
+    return payload;
+  } catch (_) { return null; }
+}
+async function restoreMediaPayment(reference) {
+  if (!paymentPool || !reference) return;
+  await paymentPool.query(
+    "UPDATE complant_payments SET status = 'success' WHERE reference = $1 AND plan_id IN ('media_image', 'media_video') AND status IN ('processing', 'used')",
+    [reference]
+  );
+}
 
 function cleanMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1) throw new Error("Send at least one chat message.");
@@ -241,11 +281,32 @@ async function askProvider(body, res, forceStream, verifiedOwner) {
   const result = await upstream.json().catch(() => null); return sendJson(res, result ? 200 : 502, result || { error: "The provider returned an unreadable response." });
 }
 
-async function submitMedia(type, body, res, requestIp) {
+async function submitMedia(type, body, res, requestIp, req) {
   if (!FAL_KEY) return sendJson(res, 503, { error: "Image and video creation need a FAL_KEY. Add it to the Render environment settings." });
-  if (!rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
   const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 3000) : "";
   if (!prompt) return sendJson(res, 400, { error: "Enter a description first." });
+  const isOwner = verifyOwnerSession(ownerTokenFromRequest(req));
+  if (!isOwner && !rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
+  let paymentReference = null;
+  if (!isOwner) {
+    if (!paymentPool) return sendJson(res, 503, { error: "Customer media payments need DATABASE_URL configured in Render." });
+    const mediaSession = verifyMediaSession(mediaSessionFromRequest(req));
+    if (!mediaSession || mediaSession.mediaType !== type) {
+      return sendJson(res, 402, { error: "Customer generation costs GH₵9.50 per image or video. Complete Paystack checkout to continue.", payment_required: true, amount: MEDIA_PRICE_AMOUNT, currency: "GHS" });
+    }
+    try {
+      const claimed = await paymentPool.query(
+        "UPDATE complant_payments SET status = 'processing' WHERE reference = $1 AND customer_email = $2 AND plan_id = $3 AND amount = $4 AND currency = 'GHS' AND status = 'success' RETURNING reference",
+        [mediaSession.reference, mediaSession.email, "media_" + type, MEDIA_PRICE_AMOUNT]
+      );
+      if (!claimed.rows.length) {
+        return sendJson(res, 402, { error: "This media payment has already been used or expired. A new GH₵9.50 payment is required.", payment_required: true, amount: MEDIA_PRICE_AMOUNT, currency: "GHS" });
+      }
+      paymentReference = mediaSession.reference;
+    } catch (error) {
+      return sendJson(res, 503, { error: error.message || "Could not verify your media payment." });
+    }
+  }
   const model = type === "video" ? FAL_VIDEO_MODEL : FAL_IMAGE_MODEL;
   const input = { prompt };
   if (type === "video") {
@@ -268,16 +329,22 @@ async function submitMedia(type, body, res, requestIp) {
     return sendJson(res, 502, { error: "Could not reach the media generation service. Please try again." });
   }
   const data = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) return sendJson(res, upstream.status, { error: "Media generation could not start.", details: data.detail || data.error || data.message || JSON.stringify(data).slice(0, 500) });
-  if (!data.request_id || !data.status_url || !data.response_url) return sendJson(res, 502, { error: "The media service returned an incomplete job." });
-  mediaJobs.set(data.request_id, { type, model, status_url: data.status_url, response_url: data.response_url, created: Date.now() });
+  if (!upstream.ok) {
+    if (paymentReference) await restoreMediaPayment(paymentReference).catch(() => {});
+    return sendJson(res, upstream.status, { error: "Media generation could not start.", details: data.detail || data.error || data.message || JSON.stringify(data).slice(0, 500) });
+  }
+  if (!data.request_id || !data.status_url || !data.response_url) {
+    if (paymentReference) await restoreMediaPayment(paymentReference).catch(() => {});
+    return sendJson(res, 502, { error: "The media service returned an incomplete job." });
+  }
+  mediaJobs.set(data.request_id, { type, model, status_url: data.status_url, response_url: data.response_url, created: Date.now(), paymentReference });
   return sendJson(res, 202, { request_id: data.request_id, status: "IN_QUEUE", type });
 }
 async function mediaStatus(req, res, url) {
   const id = url.searchParams.get("id") || "";
   const job = mediaJobs.get(id);
   if (!job) return sendJson(res, 404, { error: "This generation job was not found. Start a new one." });
-  if (Date.now() - job.created > 30 * 60 * 1000) { mediaJobs.delete(id); return sendJson(res, 410, { error: "This generation job has expired. Start a new one." }); }
+  if (Date.now() - job.created > 30 * 60 * 1000) { if (job.paymentReference) await restoreMediaPayment(job.paymentReference).catch(() => {}); mediaJobs.delete(id); return sendJson(res, 410, { error: "This generation job has expired. Start a new one." }); }
   let statusResponse, statusData;
   try {
     statusResponse = await fetch(job.status_url, { headers: { "Authorization": "Key " + FAL_KEY }, signal: AbortSignal.timeout(20000) });
@@ -285,7 +352,7 @@ async function mediaStatus(req, res, url) {
   } catch (_) { return sendJson(res, 502, { error: "Could not check generation progress. Try again." }); }
   if (!statusResponse.ok) return sendJson(res, 502, { error: "Could not check generation progress." });
   if (statusData.status !== "COMPLETED") {
-    if (statusData.status === "FAILED") { mediaJobs.delete(id); return sendJson(res, 502, { error: statusData.error || "Generation failed. Please try another prompt." }); }
+    if (statusData.status === "FAILED") { if (job.paymentReference) await restoreMediaPayment(job.paymentReference).catch(() => {}); mediaJobs.delete(id); return sendJson(res, 502, { error: statusData.error || "Generation failed. Your media payment has been released for another attempt." }); }
     return sendJson(res, 200, { status: statusData.status || "IN_PROGRESS", type: job.type });
   }
   let resultResponse, result;
@@ -333,13 +400,54 @@ const server = http.createServer(async (req, res) => {
     let body; try { body = await readJson(req, 5000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
     return sendJson(res, 201, { key: createKey(body.name), expiresInDays: 365, warning: "Copy this key now. It is shown once and cannot be individually revoked without an account." });
   }
+  if (req.method === "POST" && pathname === "/api/media/payment/initialize") {
+    if (!FAL_KEY) return sendJson(res, 503, { error: "Image and video creation are not ready. Add FAL_KEY in Render before taking customer payments." });
+    if (!PAYSTACK_SECRET_KEY) return sendJson(res, 503, { error: "Customer media payments are not configured. Add PAYSTACK_SECRET_KEY in Render." });
+    if (!paymentPool) return sendJson(res, 503, { error: "Customer media payments need DATABASE_URL configured in Render." });
+    if (verifyOwnerSession(ownerTokenFromRequest(req))) return sendJson(res, 403, { error: "Verified owner media generation is free. No payment is needed." });
+    if (!rate("media-payment-init:" + ip(req), 8, 10 * 60 * 1000)) return sendJson(res, 429, { error: "Too many checkout attempts. Please try again later." });
+    let body; try { body = await readJson(req, 6000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const mediaType = String(body.mediaType || "").trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error: "Enter a valid email address for your payment receipt." });
+    if (!["image", "video"].includes(mediaType)) return sendJson(res, 400, { error: "Choose image or video generation." });
+    try {
+      await ensurePaymentsTable();
+      const reference = "cmp-media-" + Date.now() + "-" + crypto.randomBytes(8).toString("hex");
+      await paymentPool.query(
+        "INSERT INTO complant_payments (reference, customer_email, plan_id, amount, currency, status) VALUES ($1, $2, $3, $4, 'GHS', 'pending')",
+        [reference, email, "media_" + mediaType, MEDIA_PRICE_AMOUNT]
+      );
+      const response = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + PAYSTACK_SECRET_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          amount: MEDIA_PRICE_AMOUNT,
+          currency: "GHS",
+          reference,
+          callback_url: PUBLIC_APP_URL + "/api/payments/callback",
+          metadata: { product: "Complant AI media generation", media_type: mediaType, price_ghs: "9.50" }
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.status || !result.data || !result.data.authorization_url) {
+        await paymentPool.query("UPDATE complant_payments SET status = 'failed' WHERE reference = $1", [reference]);
+        return sendJson(res, 502, { error: "Paystack could not start media checkout. Check your Paystack account and try again." });
+      }
+      return sendJson(res, 200, { authorization_url: result.data.authorization_url, reference, mediaType, amount: MEDIA_PRICE_AMOUNT, currency: "GHS" });
+    } catch (error) {
+      return sendJson(res, 503, { error: error.message || "Could not prepare media checkout." });
+    }
+  }
   if (req.method === "POST" && pathname === "/api/media/image") {
     let body; try { body = await readJson(req, 10000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
-    return submitMedia("image", body, res, ip(req));
+    return submitMedia("image", body, res, ip(req), req);
   }
   if (req.method === "POST" && pathname === "/api/media/video") {
     let body; try { body = await readJson(req, 10000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
-    return submitMedia("video", body, res, ip(req));
+    return submitMedia("video", body, res, ip(req), req);
   }
   if (req.method === "GET" && pathname === "/api/media/status") return mediaStatus(req, res, new URL(req.url, "http://localhost"));
   if (req.method === "POST" && pathname === "/api/chat") {
@@ -418,6 +526,16 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const purchase = await confirmAndRecordPayment(reference);
+      if (purchase.plan_id === "media_image" || purchase.plan_id === "media_video") {
+        const mediaType = purchase.plan_id === "media_image" ? "image" : "video";
+        const token = createMediaSession(purchase);
+        res.writeHead(303, {
+          "Location": "/?payment=success&media=" + mediaType,
+          "Set-Cookie": mediaCookie(token),
+          "Cache-Control": "no-store"
+        });
+        return res.end();
+      }
       const token = createPaidSession(purchase);
       res.writeHead(303, {
         "Location": "/?payment=success",
