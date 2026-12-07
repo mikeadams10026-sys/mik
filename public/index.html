@@ -115,6 +115,61 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 .checkout-form #planPayError{font-size:12px;color:#ffaaaa;min-height:16px}
 .checkout-note{margin-top:16px;padding:13px;border-radius:10px;font-size:12px;line-height:1.5}
 .owner-free,.paid-active{background:#203628;border:1px solid #587c57;color:#ddf0d8}
+
+/* OpenArt-inspired Complant AI image studio */
+.studio-shell{width:min(1480px,100%);margin:0 auto;padding:28px clamp(14px,2.5vw,34px) 48px}
+.studio-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 22px}
+.studio-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#e3c77f}
+.studio-heading h1{font-size:clamp(27px,3vw,37px);margin:5px 0 4px;letter-spacing:-1px}
+.studio-heading p,.studio-preview-head p,.studio-video p{margin:0;color:#c5c2b7;font-size:13px}
+.studio-price{padding:9px 13px;border:1px solid #a98a4c;border-radius:999px;background:#1b2b21;color:#f5dda0;font-size:12px;font-weight:800;white-space:nowrap}
+.studio-grid{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:stretch}
+.studio-controls,.studio-preview{border:1px solid #435244;border-radius:18px;background:linear-gradient(155deg,rgba(18,35,27,.94),rgba(22,23,24,.95));padding:18px;min-width:0;box-shadow:0 14px 38px #0003}
+.studio-modebar{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#121a15;border:1px solid #455343;border-radius:12px;margin-bottom:18px}
+.studio-modebar button{border:0;border-radius:9px;background:transparent;color:#c6c4b8;padding:10px 8px;font-size:12px;font-weight:800}
+.studio-modebar button.active{background:linear-gradient(120deg,#d9c17f,#b9944d);color:#1a170f}
+.studio-label{display:block;font-size:12px;font-weight:800;color:#eee4ce;margin:0 0 7px}
+.studio-prompt{width:100%;min-height:116px;resize:vertical;background:#101914;border:1px solid #4b5949;border-radius:12px;padding:13px;color:#fff;outline:none;font:13px/1.55 Arial,sans-serif}
+.studio-prompt:focus,.studio-select:focus,.studio-negative:focus{border-color:#d8ba70;box-shadow:0 0 0 2px #d8ba7025}
+.studio-hint{font-size:11px;color:#aaa99f;line-height:1.45;margin:6px 0 13px}
+.studio-reference{margin:14px 0;padding:13px;border:1px dashed #8d794d;border-radius:12px;background:#151a16}
+.studio-upload{width:100%;border:1px solid #8e784a;background:#2c291d;color:#f1d58d;padding:11px;border-radius:9px;font-weight:800;font-size:12px}
+.studio-reference-preview{min-height:54px;display:grid;place-items:center;margin-top:9px;border-radius:9px;background:#101411;color:#9d9e94;font-size:11px;overflow:hidden}
+.studio-reference-preview img{display:block;max-width:100%;max-height:220px;object-fit:contain}
+.studio-field{min-width:0;margin:12px 0}
+.studio-select{width:100%;background:#111914;border:1px solid #4b5949;color:#f4f0e6;border-radius:9px;padding:11px;outline:none;font-size:12px}
+.studio-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio-options .studio-field{margin:8px 0}
+.studio-negative{resize:vertical;min-height:65px}
+.studio-enhance{display:flex;gap:9px;align-items:center;color:#d9d6c8;font-size:12px;margin:12px 0}
+.studio-enhance input{accent-color:#ddbd70;width:16px;height:16px}
+.studio-generate{border:0;border-radius:11px;width:100%;padding:13px;background:linear-gradient(110deg,#e7cd82,#bf944a);color:#21180c;font-weight:900;box-shadow:0 8px 20px #0003}
+.studio-generate:disabled{opacity:.65;cursor:wait}
+.studio-price-note{font-size:11px;color:#aaa99f;text-align:center;margin-top:9px}
+.studio-preview{display:flex;flex-direction:column;min-height:570px}
+.studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #415143}
+.studio-preview-head h2,.studio-video h2{font-size:19px;margin:0 0 3px}
+.studio-chip{font-size:9px;letter-spacing:1.4px;color:#e0c77f;border:1px solid #655839;border-radius:999px;padding:7px 9px;white-space:nowrap}
+.studio-gallery{flex:1;padding-top:15px;min-height:470px}
+.studio-empty{height:100%;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#dcd7c9;border:1px dashed #455444;border-radius:14px;background:radial-gradient(circle at 50% 40%,#33423455,transparent 55%)}
+.studio-empty-icon{font-size:48px;color:#e2c67d}
+.studio-empty h3{margin:10px 0 4px;font-size:17px}
+.studio-empty p{max-width:270px;color:#a9aa9e;font-size:12px;margin:0}
+.studio-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:13px}
+.studio-result-card{min-width:0;border:1px solid #4a5749;border-radius:13px;padding:8px;background:#121914;overflow:hidden}
+.studio-result-card img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:8px;background:#080b09}
+.studio-result-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 2px 2px}
+.studio-result-actions span{font-size:10px;color:#c6c0ad}
+.studio-result-actions a{font-size:11px;color:#f2d78f;text-decoration:none;font-weight:800}
+.studio-video{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.3fr);gap:22px;margin-top:20px;padding:20px;border:1px solid #405044;border-radius:17px;background:linear-gradient(115deg,#17291fdd,#201b1cdd)}
+.studio-video-form{min-width:0}
+.studio-video-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.studio-video-options .studio-generate{grid-column:1/-1}
+.studio-video-result{margin-top:12px;color:#d6d0c1;font-size:12px}
+.studio-video-result video{max-width:100%;border-radius:12px}
+@media(max-width:900px){.studio-grid{grid-template-columns:minmax(0,1fr)}.studio-preview{min-height:390px}.studio-gallery{min-height:300px}.studio-empty{min-height:280px}.studio-video{grid-template-columns:1fr}}
+@media(max-width:560px){.studio-shell{padding:20px 11px 38px}.studio-heading{align-items:flex-start;flex-direction:column}.studio-price{align-self:flex-start}.studio-controls,.studio-preview{padding:13px}.studio-modebar button{font-size:11px;padding:9px 5px}.studio-video{padding:14px}.studio-preview-head{align-items:flex-start;flex-direction:column}.studio-video-options{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -144,12 +199,56 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 </div></div>
 <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Message Complant AI..."></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><span><input id="filePicker" type="file" accept=".txt,.md,.csv,.json" hidden><button id="thinkToggle" class="think-toggle" type="button" aria-pressed="false" title="Use extra careful reasoning for a more considered answer">✦ Think</button> <button id="attach" title="Attach a text file">📎</button> <button id="mic" title="Speak your message">🎙</button> <button class="send" id="send">Send ↑</button></span></div></div><div class="disclaimer">Complant AI can make mistakes. Check important information.</div></div>
 </section>
-<section class="view keys" id="createView"><div class="keys-inner">
-<h1>Create with AI</h1><p>Customer image and video generations cost GH₵9.50 each. Verified owner/board access is complimentary. Enter a receipt email and complete secure Paystack checkout before each customer generation.</p>
-<div class="card"><h3>✦ Generate an image</h3><p>Describe the image you want Complant AI to create.</p><textarea class="field" id="imagePrompt" rows="3" placeholder="A cinematic product photo of..."></textarea><button class="gold" id="makeImage">Generate image</button><div id="imageResult" style="margin-top:14px"></div></div>
-<div class="card"><h3>▣ Generate a video</h3><p>Describe the scene, movement, camera style and mood.</p><textarea class="field" id="videoPrompt" rows="3" placeholder="A cinematic 5-second video of..."></textarea><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:9px"><select class="field" id="videoAspect" style="width:auto"><option value="16:9">Landscape 16:9</option><option value="9:16">Vertical 9:16</option><option value="1:1">Square 1:1</option></select><select class="field" id="videoDuration" style="width:auto"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div><button class="gold" id="makeVideo">Generate video</button><div id="videoResult" style="margin-top:14px"></div></div>
-<div class="warning">Media generation uses Complant Technologies’ fal.ai account and may incur provider charges. Set FAL_KEY, PAYSTACK_SECRET_KEY and DATABASE_URL in Render. Long-form 4-minute to 2-hour movies are not enabled yet; the current video model creates short clips only. Never place secret keys in this page.</div>
-</div></section>
+<section class="view" id="createView">
+<div class="studio-shell">
+ <header class="studio-heading">
+  <div><div class="studio-kicker">COMPLANT CREATIVE STUDIO</div><h1>AI Image Studio</h1><p>Create from text, restyle a photo, explore visual styles and download your results.</p></div>
+  <div class="studio-price" id="imagePriceTop">GH₵9.50 per image</div>
+ </header>
+ <div class="studio-grid">
+  <div class="studio-controls">
+   <div class="studio-modebar"><button type="button" class="active" data-image-mode="generate">Text to image</button><button type="button" data-image-mode="edit">Edit a reference image</button></div>
+   <label class="studio-label" for="imagePrompt">Describe your image</label>
+   <textarea class="studio-prompt" id="imagePrompt" maxlength="2000" placeholder="A beautiful cinematic scene of..."></textarea>
+   <div class="studio-hint">Describe the subject, setting, lighting, camera angle and details.</div>
+   <div id="referencePanel" class="studio-reference" style="display:none">
+    <label class="studio-label" for="referenceImage">Starting image</label>
+    <input id="referenceImage" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <button type="button" class="studio-upload" id="chooseReference">＋ Upload a JPG, PNG or WebP</button>
+    <div id="referencePreview" class="studio-reference-preview">Your reference photo will appear here.</div>
+    <div class="studio-hint">Use an image you own or have permission to edit. Maximum file size: 2 MB.</div>
+   </div>
+   <div class="studio-field">
+    <label class="studio-label" for="imageStyle">Visual style</label>
+    <select class="studio-select" id="imageStyle">
+     <option value="none">No preset</option><option value="photoreal">Photorealistic</option><option value="anime">Anime illustration</option><option value="threeD">3D render</option><option value="watercolor">Watercolor</option><option value="cinematic">Cinematic</option><option value="product">Product photography</option><option value="editorial">Editorial fashion</option><option value="digital">Digital painting</option><option value="poster">Poster and typography</option><option value="architecture">Architectural visualization</option>
+    </select>
+   </div>
+   <div class="studio-field" id="imageModelPanel">
+    <label class="studio-label" for="imageModel">Image model</label>
+    <select class="studio-select" id="imageModel"><option value="fast">Fast · FLUX Schnell</option><option value="quality">Higher detail · FLUX Pro</option></select>
+   </div>
+   <div class="studio-options">
+    <div class="studio-field"><label class="studio-label" for="imageSize">Aspect ratio</label><select class="studio-select" id="imageSize"><option value="square_hd">Square · 1:1</option><option value="landscape_16_9">Landscape · 16:9</option><option value="portrait_16_9">Portrait · 9:16</option><option value="landscape_4_3">Landscape · 4:3</option><option value="portrait_4_3">Portrait · 3:4</option></select></div>
+    <div class="studio-field"><label class="studio-label" for="imageCount">Images</label><select class="studio-select" id="imageCount"><option value="1">1 image</option><option value="2">2 images</option><option value="3">3 images</option><option value="4">4 images</option></select></div>
+   </div>
+   <div class="studio-field" id="negativePanel" style="display:none"><label class="studio-label" for="imageNegativePrompt">Things to avoid</label><textarea class="studio-select studio-negative" id="imageNegativePrompt" rows="2" maxlength="500" placeholder="Blurry details, distorted hands, unwanted text..."></textarea></div>
+   <label class="studio-enhance" id="enhancePanel"><input id="imagePromptExpansion" type="checkbox" checked> Improve prompt details</label>
+   <button type="button" class="studio-generate" id="makeImage">Generate · GH₵9.50</button>
+   <div class="studio-price-note" id="imagePriceHint">GH₵9.50 per image. You will see the full amount before checkout.</div>
+  </div>
+  <div class="studio-preview">
+   <div class="studio-preview-head"><div><h2>Your creations</h2><p>Generated images appear here for preview and saving.</p></div><span class="studio-chip">IMAGE WORKSPACE</span></div>
+   <div class="studio-gallery" id="imageResult"><div class="studio-empty"><div class="studio-empty-icon">✧</div><h3>Your next idea starts here</h3><p>Write a prompt, select a style and generate your first image.</p></div></div>
+  </div>
+ </div>
+ <div class="studio-video">
+  <div><div class="studio-kicker">ALSO AVAILABLE</div><h2>AI video creation</h2><p>Make a short clip from a written scene description. Customer video generation costs GH₵9.50 per clip.</p></div>
+  <div class="studio-video-form"><textarea class="field" id="videoPrompt" rows="2" placeholder="A cinematic 5-second video of..."></textarea><div class="studio-video-options"><select class="studio-select" id="videoAspect"><option value="16:9">Landscape 16:9</option><option value="9:16">Vertical 9:16</option><option value="1:1">Square 1:1</option></select><select class="studio-select" id="videoDuration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select><button class="studio-generate" id="makeVideo">Generate video · GH₵9.50</button></div><div id="videoResult" class="studio-video-result"></div></div>
+ </div>
+ <div class="warning">Image editing uses fal.ai's Wan 2.6 image-to-image model. Fast and higher-detail text-to-image use FLUX models. Provider charges apply to Complant Technologies; the customer price is GH₵9.50 per output image. Set FAL_KEY, PAYSTACK_SECRET_KEY and DATABASE_URL in Render. Video remains limited to short clips.</div>
+</div>
+</section>
 <section class="view keys" id="keysView"><div class="keys-inner"><h1>Developer API</h1><p>Create a Complant API key and connect your own apps. No sign-in required.</p>
 <div class="card"><h3>Create an API key</h3><p>Give your key a name. Your secret key is displayed only once.</p><input class="field" id="keyName" maxlength="50" value="My Complant app"><button class="gold" id="createKey">Create new secret key</button><div class="output" id="keyOutput"></div><button class="gold" id="copyKey" style="display:none">Copy API key</button></div>
 <div class="warning">Anonymous keys are limited to 3 new keys per day per connection and expire after 365 days. Without accounts, keys cannot be individually revoked. Keep your key private.</div>
