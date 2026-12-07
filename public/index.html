@@ -266,13 +266,13 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 <div class="voice-overlay" id="voiceOverlay" aria-live="polite"><div class="voice-brand">Complant <span>AI</span></div><button class="voice-close" id="voiceClose" aria-label="Close voice mode">×</button><div class="voice-orb" id="voiceOrb"></div><h2 class="voice-title">Complant AI Voice</h2><div class="voice-status" id="voiceStatus">Ready when you are</div><div class="voice-transcript" id="voiceTranscript">Tap Start listening and speak naturally.</div><div class="voice-controls"><button id="voiceListen">🎙 Start listening</button><button class="end" id="voiceEnd">End</button></div><div class="voice-help">Voice uses your browser's microphone and speech services. Keep this tab open.</div></div>
 <script>
 (function(){
-var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="",attachedText="",attachedName="",voiceSession=false,voiceRestart=false,voiceTimer=null,ownerMode="guest",ownerSession="",thinkMode=false,paidPlan=null;
+var chats=[],active=null,items=[],sending=false,voice=true,recognition=null,keyValue="",attachedText="",attachedName="",voiceSession=false,voiceRestart=false,voiceTimer=null,ownerMode="guest",ownerSession="",thinkMode=false,paidPlan=null,imageReferenceData="",imageMode="generate";
 var $=function(id){return document.getElementById(id)};
 try{thinkMode=localStorage.getItem("complant_ai_think_mode")==="on"}catch(e){}
 function syncThinkButton(){var b=$("thinkToggle");if(!b)return;b.classList.toggle("active",thinkMode);b.setAttribute("aria-pressed",thinkMode?"true":"false");b.textContent=thinkMode?"✦ Think on ✓":"✦ Think";b.title=thinkMode?"Think mode is ON — careful, structured answers.":"Think mode is OFF — turn it on for more considered answers."}
 syncThinkButton();
 function loadIdentity(){try{ownerSession=sessionStorage.getItem("complant_ai_owner_session")||""}catch(e){}if(ownerSession){fetch("/api/owner-session",{headers:{"X-Complant-Owner-Session":ownerSession}}).then(function(r){if(!r.ok)throw new Error("expired");ownerMode="owner";applyIdentity()}).catch(function(){ownerSession="";ownerMode="guest";try{sessionStorage.removeItem("complant_ai_owner_session")}catch(e){}applyIdentity()})}else{ownerMode="guest";try{localStorage.removeItem("complant_ai_identity")}catch(e){}$("ownerGate").classList.add("open")}applyIdentity()}
-function applyIdentity(){var owner=ownerMode==="owner";var profile=$("profileChoice");if(profile)profile.textContent=owner?"♙ Owner login · Ona Wahab":"♙ Owner login";var heading=$("welcomeHeading");if(heading)heading.innerHTML=owner?"Welcome back, <span>Ona Wahab</span>":"Welcome to <span>Complant AI</span>";var desc=$("welcomeDescription");if(desc)desc.textContent=owner?"Your personal Complant AI assistant is ready. What would you like to work on today?":"Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started."}
+function applyIdentity(){var owner=ownerMode==="owner";var profile=$("profileChoice");if(profile)profile.textContent=owner?"♙ Owner login · Ona Wahab":"♙ Owner login";var heading=$("welcomeHeading");if(heading)heading.innerHTML=owner?"Welcome back, <span>Ona Wahab</span>":"Welcome to <span>Complant AI</span>";var desc=$("welcomeDescription");if(desc)desc.textContent=owner?"Your personal Complant AI assistant is ready. What would you like to work on today?":"Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started.";if(typeof updateImagePrice==="function")updateImagePrice()}
 function chooseIdentity(mode){if(mode==="owner"){$("ownerGate").classList.remove("open");$("ownerPasswordError").textContent="";$("ownerPasswordInput").value="";$("ownerPasswordGate").classList.add("open");$("ownerPasswordInput").focus();return}ownerMode="guest";ownerSession="";try{sessionStorage.removeItem("complant_ai_owner_session")}catch(e){}applyIdentity();$("ownerGate").classList.remove("open");$("ownerPasswordGate").classList.remove("open");renderUpgrades();view("upgrades");toast("Welcome to Complant AI.");}
 function openIdentity(){ $("ownerGate").classList.add("open"); }
 function verifyOwnerPassword(){var password=$("ownerPasswordInput").value;if(!password){$("ownerPasswordError").textContent="Enter your password.";return}$("ownerPasswordSubmit").disabled=true;$("ownerPasswordError").textContent="Checking...";fetch("/api/owner-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:password})}).then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.error||"Login failed.");return data})}).then(function(data){ownerSession=data.token;ownerMode="owner";try{sessionStorage.setItem("complant_ai_owner_session",ownerSession)}catch(e){}$("ownerPasswordGate").classList.remove("open");$("ownerPasswordInput").value="";applyIdentity();renderUpgrades();view("upgrades");toast("Owner verified. All upgrades are free for Ona Wahab.")}).catch(function(e){$("ownerPasswordError").textContent=e.message}).finally(function(){$("ownerPasswordSubmit").disabled=false})}
@@ -371,9 +371,103 @@ $("voiceMode").onclick=openVoice;$("voiceClose").onclick=closeVoice;$("voiceEnd"
 $("newChat").onclick=fresh;$("chatTab").onclick=function(){view("chat");$("sidebar").classList.remove("open")};$("keysTab").onclick=function(){view("keys");$("sidebar").classList.remove("open")};$("createTab").onclick=function(){view("create");$("sidebar").classList.remove("open")};$("upgradeTab").onclick=function(){renderUpgrades();view("upgrades");$("sidebar").classList.remove("open")};$("profileChoice").onclick=openIdentity;$("menu").onclick=function(){$("sidebar").classList.toggle("open")};
 $("attach").onclick=function(){$("filePicker").click()};
 $("filePicker").onchange=function(){var file=this.files&&this.files[0];if(!file)return;if(file.size>500000){toast("Please choose a file smaller than 500 KB.");this.value="";return}var ext=file.name.split(".").pop().toLowerCase();if(["txt","md","csv","json"].indexOf(ext)<0){toast("Supported files: TXT, MD, CSV and JSON.");this.value="";return}var reader=new FileReader();reader.onload=function(){attachedText=String(reader.result||"").slice(0,12000);attachedName=file.name;$("attach").textContent="📎 1";toast("File attached. Send a message to use it.")};reader.onerror=function(){toast("Could not read this file.")};reader.readAsText(file);};
+var imageStyles={
+ none:"",
+ photoreal:"photorealistic photography, natural texture, realistic lighting and refined detail",
+ anime:"polished anime illustration, expressive character design, clean linework and vivid colour",
+ threeD:"high-end 3D render, detailed materials, realistic reflections and professional studio lighting",
+ watercolor:"traditional watercolor painting, delicate pigment texture, soft edges and expressive brushwork",
+ cinematic:"cinematic composition, dramatic lighting, rich atmosphere, film colour grading and depth",
+ product:"premium commercial product photography, clean styling, controlled studio light and crisp product detail",
+ editorial:"high-fashion editorial photography, intentional styling, refined art direction and magazine-quality composition",
+ digital:"premium digital painting, layered brushwork, rich colour and carefully rendered detail",
+ poster:"professional graphic poster design, strong visual hierarchy, balanced typography and clear spacing",
+ architecture:"architectural visualization, accurate structure, refined materials, natural light and realistic perspective"
+};
+function updateImagePrice(){
+ var count=Number($("imageCount")&&$("imageCount").value||1);
+ if(!Number.isInteger(count)||count<1||count>4)count=1;
+ var owner=ownerMode==="owner"&&Boolean(ownerSession);
+ var total=(9.5*count).toFixed(2);
+ var price=owner?"FREE":"GH₵"+total;
+ if($("makeImage"))$("makeImage").textContent=owner?"Generate image · FREE":"Generate "+count+" image"+(count===1?"":"s")+" · "+price;
+ if($("imagePriceTop"))$("imagePriceTop").textContent=owner?"Verified owner · Free":"GH₵9.50 per image";
+ if($("imagePriceHint"))$("imagePriceHint").textContent=owner?"Verified owner access: no media checkout is needed.":"GH₵9.50 per output image · "+count+" image"+(count===1?"":"s")+" = "+price+".";
+ if($("makeVideo")&&owner)$("makeVideo").textContent="Generate video · FREE";
+ else if($("makeVideo"))$("makeVideo").textContent="Generate video · GH₵9.50";
+}
+function updateImageStudioControls(){
+ var editing=imageMode==="edit";
+ $("referencePanel").style.display=editing?"block":"none";
+ $("imageModelPanel").style.display=editing?"none":"block";
+ $("negativePanel").style.display=editing?"block":"none";
+ $("enhancePanel").style.display=(editing||$("imageModel").value==="quality")?"flex":"none";
+ Array.prototype.forEach.call(document.querySelectorAll("[data-image-mode]"),function(button){
+  button.classList.toggle("active",button.getAttribute("data-image-mode")===imageMode);
+ });
+ updateImagePrice();
+}
+function buildImagePayload(){
+ var base=$("imagePrompt").value.trim();
+ if(!base){toast("Describe the image you want to create first.");return null}
+ if(imageMode==="edit"&&!imageReferenceData){toast("Upload a reference image to use image editing.");return null}
+ var styleText=imageStyles[$("imageStyle").value]||"";
+ var prompt=base+(styleText?"\n\nVisual direction: "+styleText:"");
+ var payload={
+  prompt:prompt,
+  image_mode:imageMode,
+  image_model:$("imageModel").value,
+  image_size:$("imageSize").value,
+  count:Number($("imageCount").value),
+  prompt_expansion:$("imagePromptExpansion").checked
+ };
+ if(imageMode==="edit"){
+  payload.reference_image=imageReferenceData;
+  payload.negative_prompt=$("imageNegativePrompt").value.trim();
+ }
+ return payload;
+}
+$("imageCount").onchange=updateImagePrice;
+$("imageModel").onchange=updateImageStudioControls;
+$("chooseReference").onclick=function(){$("referenceImage").click()};
+$("referenceImage").onchange=function(){
+ var file=this.files&&this.files[0];if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast("Choose a JPG, PNG or WebP image.");this.value="";return}
+ if(file.size>2*1024*1024){toast("Reference images must be 2 MB or smaller.");this.value="";return}
+ var reader=new FileReader();
+ reader.onload=function(){
+  imageReferenceData=String(reader.result||"");
+  $("referencePreview").innerHTML="";
+  var img=document.createElement("img");img.src=imageReferenceData;img.alt="Your reference image";
+  $("referencePreview").appendChild(img);
+  var remove=document.createElement("button");remove.type="button";remove.className="studio-upload";remove.textContent="Remove image";
+  remove.style.marginTop="8px";remove.onclick=function(){imageReferenceData="";$("referenceImage").value="";$("referencePreview").textContent="Your reference photo will appear here."};
+  $("referencePreview").appendChild(remove);
+ };
+ reader.onerror=function(){toast("Could not read that image.");this.value=""};
+ reader.readAsDataURL(file);
+};
+document.querySelectorAll("[data-image-mode]").forEach(function(button){
+ button.onclick=function(){imageMode=button.getAttribute("data-image-mode");updateImageStudioControls()};
+});
+updateImageStudioControls();
+function renderGeneratedImages(output,urls){
+ output.innerHTML="";
+ var grid=document.createElement("div");grid.className="studio-result-grid";
+ urls.forEach(function(url,index){
+  var card=document.createElement("article");card.className="studio-result-card";
+  var img=document.createElement("img");img.src=url;img.alt="Complant AI generated image "+(index+1);img.loading="lazy";
+  var actions=document.createElement("div");actions.className="studio-result-actions";
+  var label=document.createElement("span");label.textContent="Image "+(index+1);
+  var link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";link.textContent="Open / save ↗";
+  actions.appendChild(label);actions.appendChild(link);card.appendChild(img);card.appendChild(actions);grid.appendChild(card);
+ });
+ output.appendChild(grid);
+}
 function startMediaGeneration(type,prompt,payload,onPaymentRequired){
  var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
- button.disabled=true;button.textContent="Starting...";output.textContent="Sending your prompt...";
+ button.disabled=true;button.textContent="Starting...";
+ output.textContent="Sending your prompt to the image service...";
  var handingOffCheckout=false;
  var headers={"Content-Type":"application/json"};
  if(ownerMode==="owner"&&ownerSession)headers["X-Complant-Owner-Session"]=ownerSession;
@@ -381,19 +475,24 @@ function startMediaGeneration(type,prompt,payload,onPaymentRequired){
  .then(function(r){return r.json().then(function(d){if(!r.ok){var error=new Error((d.error||"Could not start generation")+(d.details?" "+d.details:""));error.status=r.status;throw error}return d})})
  .then(function(job){
   try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
-  output.textContent="Generating...";var started=Date.now();
+  output.textContent="Creating "+(type==="image"?(job.count||payload.count||1)+" image variation(s)":"your video")+"...";
+  var started=Date.now();
   function poll(){
    fetch("/api/media/status?id="+encodeURIComponent(job.request_id),{credentials:"same-origin"})
    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Generation failed");return d})})
    .then(function(d){
     if(d.status==="COMPLETED"){
-     output.innerHTML="";
-     if(type==="image"){var img=document.createElement("img");img.src=d.media_url;img.alt="Generated image";img.style.maxWidth="100%";img.style.borderRadius="12px";output.appendChild(img)}
-     else{var video=document.createElement("video");video.src=d.media_url;video.controls=true;video.style.width="100%";video.style.borderRadius="12px";output.appendChild(video)}
-     var link=document.createElement("a");link.href=d.media_url;link.target="_blank";link.rel="noopener";link.textContent="Open generated "+type;link.style.display="block";link.style.marginTop="10px";output.appendChild(link);
-     toast(type==="image"?"Image created successfully.":"Video created successfully.");
-    }else if(Date.now()-started>240000){output.textContent="This is taking longer than expected. The job may still be processing; check again shortly."}
-    else{output.textContent="Generating... "+(d.status||"IN_PROGRESS");setTimeout(poll,5000)}
+     if(type==="image"){
+      var urls=Array.isArray(d.media_urls)&&d.media_urls.length?d.media_urls:[d.media_url];
+      renderGeneratedImages(output,urls);
+     }else{
+      output.innerHTML="";
+      var video=document.createElement("video");video.src=d.media_url;video.controls=true;video.style.width="100%";video.style.borderRadius="12px";output.appendChild(video);
+      var link=document.createElement("a");link.href=d.media_url;link.target="_blank";link.rel="noopener";link.textContent="Open video ↗";link.style.display="block";link.style.marginTop="10px";output.appendChild(link);
+     }
+     toast(type==="image"?"Your images are ready.":"Your video is ready.");
+    }else if(Date.now()-started>240000){output.textContent="This is taking longer than expected. The generation may still be processing; check again shortly."}
+    else{output.textContent="Creating... "+(d.status||"IN_PROGRESS");setTimeout(poll,5000)}
    }).catch(function(e){output.textContent=e.message});
   }
   poll();
@@ -401,31 +500,40 @@ function startMediaGeneration(type,prompt,payload,onPaymentRequired){
   if(e.status===402&&typeof onPaymentRequired==="function"){handingOffCheckout=true;onPaymentRequired();return}
   output.textContent=e.message;
  })
- .finally(function(){if(!handingOffCheckout){button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video"}});
+ .finally(function(){if(!handingOffCheckout){button.disabled=false;if(type==="image")updateImagePrice();else button.textContent=(ownerMode==="owner"&&ownerSession)?"Generate video · FREE":"Generate video · GH₵9.50"}});
 }
 function checkoutMedia(type,prompt,payload){
  var button=$(type==="image"?"makeImage":"makeVideo"),output=$(type==="image"?"imageResult":"videoResult");
- var email=window.prompt("Enter your email address for the GH₵9.50 "+type+" payment receipt:");
+ var count=type==="image"?Number(payload.count||1):1;
+ var total=(9.5*count).toFixed(2);
+ var email=window.prompt("Enter your email address for the GH₵"+total+" "+type+" payment receipt:");
  if(!email||!email.trim()){
   try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
-  button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";
+  button.disabled=false;if(type==="image")updateImagePrice();else button.textContent="Generate video · GH₵9.50";
   output.textContent="Checkout cancelled. No payment was taken.";return;
  }
- button.disabled=true;button.textContent="Opening checkout...";output.textContent="Preparing secure Paystack checkout...";
- fetch("/api/media/payment/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),mediaType:type})})
+ button.disabled=true;button.textContent="Opening checkout...";
+ output.textContent="Preparing secure Paystack checkout for GH₵"+total+"...";
+ fetch("/api/media/payment/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),mediaType:type,count:count})})
  .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not start media payment.");return d})})
  .then(function(d){if(!d.authorization_url)throw new Error("Paystack did not return a checkout link.");window.location.href=d.authorization_url;})
- .catch(function(e){try{sessionStorage.removeItem("complant_ai_pending_media")}catch(ignore){}output.textContent=e.message;button.disabled=false;button.textContent=type==="image"?"Generate image":"Generate video";});
+ .catch(function(e){try{sessionStorage.removeItem("complant_ai_pending_media")}catch(ignore){}output.textContent=e.message;button.disabled=false;if(type==="image")updateImagePrice();else button.textContent="Generate video · GH₵9.50";});
 }
 function createMedia(type){
- var prompt=$(type==="image"?"imagePrompt":"videoPrompt").value.trim();
- if(!prompt){toast("Describe what you want to create first.");return}
- var payload={prompt:prompt};
- if(type==="video"){payload.duration=Number($("videoDuration").value);payload.aspect_ratio=$("videoAspect").value}
- if(ownerMode==="owner"&&ownerSession){startMediaGeneration(type,prompt,payload);return}
- try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:type,prompt:prompt,payload:payload}))}
- catch(e){toast("Your browser could not save the pending generation. Please enable session storage and try again.");return}
- startMediaGeneration(type,prompt,payload,function(){checkoutMedia(type,prompt,payload)});
+ if(type==="image"){
+  var imagePayload=buildImagePayload();if(!imagePayload)return;
+  try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:"image",prompt:imagePayload.prompt,payload:imagePayload}))}
+  catch(e){toast("Your browser could not save this image job. Try a smaller reference image.");return}
+  startMediaGeneration("image",imagePayload.prompt,imagePayload,function(){checkoutMedia("image",imagePayload.prompt,imagePayload)});
+  return;
+ }
+ var prompt=$("videoPrompt").value.trim();
+ if(!prompt){toast("Describe the video scene first.");return}
+ var payload={prompt:prompt,duration:Number($("videoDuration").value),aspect_ratio:$("videoAspect").value};
+ if(ownerMode==="owner"&&ownerSession){startMediaGeneration("video",prompt,payload);return}
+ try{sessionStorage.setItem("complant_ai_pending_media",JSON.stringify({type:"video",prompt:prompt,payload:payload}))}
+ catch(e){toast("Your browser could not save the pending video. Please try again.");return}
+ startMediaGeneration("video",prompt,payload,function(){checkoutMedia("video",prompt,payload)});
 }
 function resumePaidMedia(){
  var query=new URLSearchParams(window.location.search);
@@ -437,12 +545,12 @@ function resumePaidMedia(){
  window.history.replaceState({},document.title,clean);
  if(!pending||pending.type!==type){toast("Payment was confirmed. Re-enter your prompt to start a new generation.");return}
  try{sessionStorage.removeItem("complant_ai_pending_media")}catch(e){}
+ view("create");
  toast("Payment confirmed. Starting your "+type+" generation...");
  $(type==="image"?"imageResult":"videoResult").textContent="Payment confirmed. Starting generation...";
  startMediaGeneration(type,pending.prompt,pending.payload||{prompt:pending.prompt});
 }
 $("makeImage").onclick=function(){createMedia("image")};$("makeVideo").onclick=function(){createMedia("video")};
-document.querySelectorAll("[data-prompt]").forEach(function(b){b.onclick=function(){send(b.getAttribute("data-prompt"))}});
 $("createKey").onclick=function(){var b=this;b.disabled=true;b.textContent="Creating...";fetch("/api/keys",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Could not create key");return d})}).then(function(d){keyValue=d.key;$("keyOutput").style.display="block";$("keyOutput").textContent=keyValue;$("copyKey").style.display="inline-block";toast("Key created. Copy it now.")}).catch(function(e){toast(e.message)}).finally(function(){b.disabled=false;b.textContent="Create new secret key";});};
 $("copyKey").onclick=function(){navigator.clipboard.writeText(keyValue).then(function(){toast("API key copied")}).catch(function(){toast("Select and copy the key manually")})};
 fetch("/api/status").then(function(r){return r.json()}).then(function(s){$("dot").classList.toggle("ok",s.ready);$("status").textContent=s.ready?(s.mediaReady?"AI connected · media ready":"AI connected · media setup needed"):"Provider key needed";$("createKey").disabled=!s.apiKeysEnabled}).catch(function(){$("status").textContent="Connection unavailable"});
