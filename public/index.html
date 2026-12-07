@@ -137,6 +137,10 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 .studio-reference-preview{min-height:54px;display:grid;place-items:center;margin-top:9px;border-radius:9px;background:#101411;color:#9d9e94;font-size:11px;overflow:hidden}
 .studio-reference-preview img{display:block;max-width:100%;max-height:220px;object-fit:contain}
 .studio-field{min-width:0;margin:12px 0}
+.banner-text-fields{padding:10px 12px;border:1px solid #655839;border-radius:12px;background:linear-gradient(135deg,#202d25,#211e19);margin:12px 0}
+.banner-text-fields .studio-field{margin:7px 0}
+.banner-format-field .studio-select{border-color:#927746}
+
 .studio-select{width:100%;background:#111914;border:1px solid #4b5949;color:#f4f0e6;border-radius:9px;padding:11px;outline:none;font-size:12px}
 .studio-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .studio-options .studio-field{margin:8px 0}
@@ -211,6 +215,14 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
    <label class="studio-label" for="imagePrompt">Describe your image</label>
    <textarea class="studio-prompt" id="imagePrompt" maxlength="2000" placeholder="A beautiful cinematic scene of..."></textarea>
    <div class="studio-hint">Describe the subject, setting, lighting, camera angle and details.</div>
+   <div class="studio-field banner-format-field"><label class="studio-label" for="imageFormat">Creation format</label>
+    <select class="studio-select" id="imageFormat"><option value="standard">Standard image</option><option value="banner">Professional banner</option><option value="anniversary">Company anniversary banner</option><option value="event">Event / church programme banner</option><option value="business">Business promotion banner</option><option value="youtube">YouTube channel banner</option><option value="social">Social media post</option></select>
+   </div>
+   <div id="bannerTextFields" class="banner-text-fields" style="display:none">
+    <div class="studio-field"><label class="studio-label" for="bannerTitle">Main headline</label><input class="studio-select" id="bannerTitle" maxlength="100" placeholder="COMPLANT AI — 1ST ANNIVERSARY"></div>
+    <div class="studio-field"><label class="studio-label" for="bannerSubtitle">Subtitle / supporting text</label><input class="studio-select" id="bannerSubtitle" maxlength="160" placeholder="Together for a Smarter Future"></div>
+    <div class="studio-hint">Keep wording short. AI image models may not reproduce long text perfectly.</div>
+   </div>
    <div id="referencePanel" class="studio-reference" style="display:none">
     <label class="studio-label" for="referenceImage">Starting image</label>
     <input id="referenceImage" type="file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -407,12 +419,24 @@ function updateImageStudioControls(){
  });
  updateImagePrice();
 }
+function updateBannerControls(){var f=$("imageFormat").value;var b=f!=="standard";$("bannerTextFields").style.display=b?"block":"none";if(b){$("imageSize").value="landscape_16_9";$("imageStyle").value="poster";}}
+$("imageFormat").onchange=updateBannerControls;
 function buildImagePayload(){
  var base=$("imagePrompt").value.trim();
  if(!base){toast("Describe the image you want to create first.");return null}
  if(imageMode==="edit"&&!imageReferenceData){toast("Upload a reference image to use image editing.");return null}
  var styleText=imageStyles[$("imageStyle").value]||"";
  var prompt=base+(styleText?"\n\nVisual direction: "+styleText:"");
+ var format=$("imageFormat").value;
+ if(format!=="standard"){
+  var titles=String($("bannerTitle").value||"").trim();
+  var subtitle=String($("bannerSubtitle").value||"").trim();
+  var names={banner:"professional wide banner",anniversary:"corporate anniversary celebration banner",event:"event and programme announcement banner",business:"business promotion banner",youtube:"YouTube channel art banner",social:"social media promotional graphic"};
+  prompt+="\n\nDESIGN FORMAT: "+names[format]+". Create a polished wide landscape 16:9 graphic with clear visual hierarchy, safe margins, crisp high-contrast typography, balanced spacing and premium professional graphic design. Use navy blue, gold and white as the primary palette unless the description requests other colours.";
+  if(titles)prompt+="\nExact main headline: \""+titles+"\".";
+  if(subtitle)prompt+="\nExact supporting subtitle: \""+subtitle+"\".";
+  prompt+=" Keep lettering large, correctly spelled and readable. No random logos, watermarks or extra text.";
+ }
  var payload={
   prompt:prompt,
   image_mode:imageMode,
@@ -450,7 +474,7 @@ $("referenceImage").onchange=function(){
 document.querySelectorAll("[data-image-mode]").forEach(function(button){
  button.onclick=function(){imageMode=button.getAttribute("data-image-mode");updateImageStudioControls()};
 });
-updateImageStudioControls();
+updateImageStudioControls();updateBannerControls();
 function renderGeneratedImages(output,urls){
  output.innerHTML="";
  var grid=document.createElement("div");grid.className="studio-result-grid";
