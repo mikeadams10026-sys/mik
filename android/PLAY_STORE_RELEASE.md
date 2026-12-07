@@ -6,11 +6,11 @@
 - Developer/brand: Complant Technologies
 - Android package ID: `com.complant.ai`
 - Version: 1.0.0 (version code 1)
-- Target and compile SDK: 36 (Android 16)
+- Target and compile SDK: 36 (Android 16); minimum supported Android version: Android 7.0 / API 24
 - App URL: https://mik-1-10yg.onrender.com/
 - Privacy policy URL: https://mik-1-10yg.onrender.com/privacy.html
 
-The Android project is a Trusted Web Activity (TWA) that opens the existing Complant AI progressive web app. The app website must remain available over HTTPS. The Android launcher icon and brand colors are included in this repository.
+The Android project is a Trusted Web Activity (TWA) using Google's Android Browser Helper 2.8.0. It opens the existing Complant AI progressive web app. The Android app declares its relationship to the website; the website-side Digital Asset Links statement still needs the Play App Signing certificate after Play Console creates it. The app website must remain available over HTTPS. The Android launcher icon and brand colors are included in this repository.
 
 ## Build automation
 
@@ -47,7 +47,8 @@ It must contain the Android package name `com.complant.ai` and the SHA-256 finge
 3. Upload the signed `.aab` artifact from the GitHub Actions run.
 4. Enroll in Play App Signing and copy its SHA-256 certificate fingerprint into the Digital Asset Links file described above.
 5. Complete the store listing, app icon, feature graphic, phone screenshots, support contact, privacy policy, Data safety form, content rating, target audience and app access declarations.
-6. Complete any testing track and tester requirements displayed in Play Console, then submit the app for review.
+6. For a new personal developer account created after November 13, 2023, complete the required closed test with at least 12 opted-in testers continuously for 14 days and apply for production access. Organization accounts have different verification steps; follow the requirements displayed in Play Console.
+7. Complete all required declarations and testing, then submit the app for review.
 
 ## Listing draft
 
