@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId "com.complant.ai"
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode 1
         versionName "1.0.0"
@@ -53,5 +53,5 @@ android {
 }
 
 dependencies {
-    implementation "androidx.browser:browser:1.10.0"
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
 }
