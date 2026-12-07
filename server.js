@@ -292,28 +292,8 @@ async function submitMedia(type, body, res, requestIp, req) {
   const count = type === "image" ? Number(body.count || 1) : 1;
   if (type === "image" && (!Number.isInteger(count) || count < 1 || count > 4)) return sendJson(res, 400, { error: "Choose between 1 and 4 images." });
   const expectedAmount = MEDIA_PRICE_AMOUNT * count;
-  let paymentReference = null;
-  if (!isOwner) {
-    if (!paymentPool) return sendJson(res, 503, { error: "Customer media payments need DATABASE_URL configured in Render." });
-    const mediaSession = verifyMediaSession(mediaSessionFromRequest(req));
-    if (!mediaSession || mediaSession.mediaType !== type || Number(mediaSession.quantity) !== count || Number(mediaSession.amount) !== expectedAmount) {
-      return sendJson(res, 402, { error: "Customer generation costs GH₵9.50 per image or video. Complete Paystack checkout for the selected quantity to continue.", payment_required: true, amount: expectedAmount, currency: "GHS", quantity: count });
-    }
-    if (!rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
-    try {
-      const claimed = await paymentPool.query(
-        "UPDATE complant_payments SET status = 'processing' WHERE reference = $1 AND customer_email = $2 AND plan_id = $3 AND amount = $4 AND currency = 'GHS' AND status = 'success' RETURNING reference",
-        [mediaSession.reference, mediaSession.email, "media_" + type, expectedAmount]
-      );
-      if (!claimed.rows.length) {
-        return sendJson(res, 402, { error: "This media payment has already been used or expired. Complete a new checkout to continue.", payment_required: true, amount: expectedAmount, currency: "GHS", quantity: count });
-      }
-      paymentReference = mediaSession.reference;
-    } catch (error) {
-      return sendJson(res, 503, { error: error.message || "Could not verify your media payment." });
-    }
-  }
 
+  // Validate and assemble the provider request before claiming a customer's one-use payment.
   let model;
   let input;
   if (type === "video") {
@@ -346,6 +326,28 @@ async function submitMedia(type, body, res, requestIp, req) {
       model = body.image_model === "quality" ? "fal-ai/flux-pro/v1.1" : FAL_IMAGE_MODEL;
       input = { prompt, image_size: imageSize, num_images: count };
       if (body.image_model === "quality") input.enhance_prompt = body.prompt_expansion !== false;
+    }
+  }
+
+  let paymentReference = null;
+  if (!isOwner) {
+    if (!paymentPool) return sendJson(res, 503, { error: "Customer media payments need DATABASE_URL configured in Render." });
+    const mediaSession = verifyMediaSession(mediaSessionFromRequest(req));
+    if (!mediaSession || mediaSession.mediaType !== type || Number(mediaSession.quantity) !== count || Number(mediaSession.amount) !== expectedAmount) {
+      return sendJson(res, 402, { error: "Customer generation costs GH₵9.50 per image or video. Complete Paystack checkout for the selected quantity to continue.", payment_required: true, amount: expectedAmount, currency: "GHS", quantity: count });
+    }
+    if (!rate("media:" + requestIp, 4, 600000)) return sendJson(res, 429, { error: "Please wait before starting another media generation." });
+    try {
+      const claimed = await paymentPool.query(
+        "UPDATE complant_payments SET status = 'processing' WHERE reference = $1 AND customer_email = $2 AND plan_id = $3 AND amount = $4 AND currency = 'GHS' AND status = 'success' RETURNING reference",
+        [mediaSession.reference, mediaSession.email, "media_" + type, expectedAmount]
+      );
+      if (!claimed.rows.length) {
+        return sendJson(res, 402, { error: "This media payment has already been used or expired. Complete a new checkout to continue.", payment_required: true, amount: expectedAmount, currency: "GHS", quantity: count });
+      }
+      paymentReference = mediaSession.reference;
+    } catch (error) {
+      return sendJson(res, 503, { error: error.message || "Could not verify your media payment." });
     }
   }
 
