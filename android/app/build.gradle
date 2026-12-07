@@ -1,0 +1,57 @@
+plugins {
+    id "com.android.application"
+}
+
+def releaseKeyPath = System.getenv("ANDROID_KEYSTORE_PATH")
+def hasReleaseSigning = releaseKeyPath != null &&
+        !releaseKeyPath.trim().isEmpty() &&
+        System.getenv("ANDROID_KEYSTORE_PASSWORD") != null &&
+        System.getenv("ANDROID_KEY_ALIAS") != null &&
+        System.getenv("ANDROID_KEY_PASSWORD") != null
+
+android {
+    namespace "com.complant.ai"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.complant.ai"
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        vectorDrawables.useSupportLibrary = true
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseKeyPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.browser:browser:1.10.0"
+}
