@@ -239,7 +239,7 @@ function cleanMessages(messages) {
   const valid = messages.map(m => {
     const role = m && (m.role === "assistant" ? "assistant" : m.role === "user" ? "user" : "");
     if (!role || typeof m.content !== "string") throw new Error("Each message needs a user or assistant role and text content.");
-    return { role, content: m.content.slice(-5000) };
+    return { role, content: m.content.slice(-14000) };
   });
   // Keep recent context small enough for Groq's 8,000-token request ceiling.
   let total = 0;
@@ -270,7 +270,8 @@ async function askProvider(body, res, forceStream, verifiedOwner) {
   let messages; try { messages = cleanMessages(body.messages); } catch (e) { return sendJson(res, 400, { error: e.message }); }
   const profileNote = verifiedOwner ? " The current user has a valid owner session and should be addressed as Ona Wahab when natural." : "";
   const thinkNote = body.think === true ? " For this response, take extra care to interpret the request, check assumptions, compare relevant options, and give a well-structured, accurate answer. Do not expose private internal reasoning; present the useful conclusion and key supporting steps." : "";
-  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote + thinkNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
+  const analysisNote = body.analysis === true ? " Analysis mode is enabled. Act as a careful data analyst. Analyze any attached CSV, JSON, or text data; explain the dataset structure, key trends, meaningful comparisons, outliers, missing values, and limitations. Use supplied calculated statistics accurately, show formulas or concise calculation steps when useful, distinguish observed facts from interpretations, and never invent data or claim to have run tools that were not used. Recommend suitable charts or next analyses when helpful. If no data was attached, explain what data would be needed." : "";
+  const payload = { model: AI_MODEL, messages: [{ role: "system", content: SYSTEM_PROMPT + profileNote + thinkNote + analysisNote }].concat(messages), stream: forceStream || Boolean(body.stream) };
   ["temperature", "top_p", "max_tokens", "max_completion_tokens", "frequency_penalty", "presence_penalty"].forEach(k => { if (typeof body[k] === "number" && Number.isFinite(body[k])) payload[k] = body[k]; });
   let upstream;
   try { upstream = await fetch(AI_BASE_URL + "/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + PROVIDER_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(120000) }); }
