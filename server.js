@@ -11,7 +11,7 @@ const PROVIDER_KEY = AI_PROVIDER === "openai" ? (process.env.OPENAI_API_KEY || p
 const AI_BASE_URL = (process.env.AI_BASE_URL || (IS_GROQ ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
 const AI_MODEL = process.env.AI_MODEL || (IS_GROQ ? "openai/gpt-oss-120b" : "gpt-4o-mini");
 const KEY_SECRET = process.env.API_KEY_SECRET || PROVIDER_KEY;
-const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
+const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. When providing source code, put it in fenced Markdown code blocks with the correct language label; label HTML examples as html and keep explanations outside the code block. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
 const limits = new Map();
 const FAL_KEY = process.env.FAL_KEY || "";
 const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
