@@ -2,6 +2,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const QRCode = require("qrcode");
 
 const PORT = process.env.PORT || 10000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -11,7 +12,7 @@ const PROVIDER_KEY = AI_PROVIDER === "openai" ? (process.env.OPENAI_API_KEY || p
 const AI_BASE_URL = (process.env.AI_BASE_URL || (IS_GROQ ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/+$/, "");
 const AI_MODEL = process.env.AI_MODEL || (IS_GROQ ? "openai/gpt-oss-120b" : "gpt-4o-mini");
 const KEY_SECRET = process.env.API_KEY_SECRET || PROVIDER_KEY;
-const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. When providing source code, put it in fenced Markdown code blocks with the correct language label; label HTML examples as html and keep explanations outside the code block. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
+const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. Answer ordinary requests in natural language and do not provide unsolicited HTML or source code. Only create HTML when the user explicitly asks you to create HTML, an HTML page, or a website deliverable; then produce complete, practical HTML in a fenced html code block, with brief instructions outside it. Do not refuse an ordinary HTML creation request; make sensible assumptions when details are missing. When the user asks for other source code, use a fenced block with the correct language. Keep explanations outside code blocks. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
 const limits = new Map();
 const FAL_KEY = process.env.FAL_KEY || "";
 const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
@@ -423,6 +424,26 @@ function staticFile(res, pathname) {
 const server = http.createServer(async (req, res) => {
   let pathname = "/"; try { pathname = new URL(req.url, "http://localhost").pathname; } catch (_) {}
   if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Complant-Owner-Session", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" }); return res.end(); }
+  if (req.method === "POST" && pathname === "/api/wifi/qr") {
+    if (!rate("wifi-qr:" + ip(req), 20, 60 * 60 * 1000)) return sendJson(res, 429, { error: "You have reached the Wi-Fi QR creation limit. Please try again later." });
+    let body; try { body = await readJson(req, 4000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const ssid = String(body.ssid || "").trim();
+    const security = body.security === "open" ? "open" : "WPA";
+    const password = String(body.password || "");
+    if (!ssid || Buffer.byteLength(ssid, "utf8") > 32) return sendJson(res, 400, { error: "Enter the exact Wi-Fi name (SSID), up to 32 bytes." });
+    if (security === "WPA" && (password.length < 8 || password.length > 63)) return sendJson(res, 400, { error: "For a WPA/WPA2/WPA3 personal network, enter its current password (8–63 characters)." });
+    if (security === "open" && password) return sendJson(res, 400, { error: "An open network does not use a password." });
+    const escapeWifi = value => String(value).replace(/([\\\\;,:"])/g, "\\\\$1");
+    const wifiPayload = security === "open"
+      ? "WIFI:T:nopass;S:" + escapeWifi(ssid) + ";;"
+      : "WIFI:T:WPA;S:" + escapeWifi(ssid) + ";P:" + escapeWifi(password) + ";;";
+    try {
+      const qr = await QRCode.toDataURL(wifiPayload, { errorCorrectionLevel: "M", type: "image/png", width: 360, margin: 2 });
+      return sendJson(res, 200, { qr, ssid, security, note: "Generated in memory only. Complant AI does not save the Wi-Fi password." });
+    } catch (_) {
+      return sendJson(res, 500, { error: "Could not create the Wi-Fi QR code." });
+    }
+  }
   if (req.method === "POST" && pathname === "/api/owner-login") {
     if (!OWNER_PASSWORD) return sendJson(res, 503, { error: "Owner login is not configured yet. Add OWNER_PASSWORD in the Render environment settings." });
     if (!rate("owner-login:" + ip(req), 5, 15 * 60 * 1000)) return sendJson(res, 429, { error: "Too many login attempts. Please wait 15 minutes and try again." });
