@@ -17,6 +17,7 @@ const limits = new Map();
 const FAL_KEY = process.env.FAL_KEY || "";
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_FROM = process.env.EMAIL_FROM || "";
+const BIRTHDAY_CRON_SECRET = process.env.BIRTHDAY_CRON_SECRET || "";
 const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
 const MEDIA_PRICE_AMOUNT = 950; // GH₵9.50 in Paystack pesewas
@@ -570,6 +571,11 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && pathname === "/api/media/status") return mediaStatus(req, res, new URL(req.url, "http://localhost"));
 
+  if (req.method === "POST" && pathname === "/api/birthday-check") {
+    if (!BIRTHDAY_CRON_SECRET || !safeEqualText(req.headers["x-birthday-cron-secret"], BIRTHDAY_CRON_SECRET)) return sendJson(res, 401, { error: "Not authorized." });
+    await sendDueBirthdayEmails();
+    return sendJson(res, 200, { checked: true });
+  }
   if (req.method === "POST" && pathname === "/api/birthday-profile") {
     if (!rate("birthday-profile:" + ip(req), 8, 60 * 60 * 1000)) return sendJson(res, 429, { error: "Please wait before trying again." });
     if (!paymentPool) return sendJson(res, 503, { error: "Birthday reminders need DATABASE_URL configured in Render." });
