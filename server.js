@@ -15,6 +15,8 @@ const KEY_SECRET = process.env.API_KEY_SECRET || PROVIDER_KEY;
 const SYSTEM_PROMPT = "You are Complant AI, the helpful assistant created by Complant Technologies in Ghana. Be friendly, accurate, practical, and clear. Help with technology, coding, business, education, robotics, apps, websites, and everyday questions. Answer ordinary requests in natural language and do not provide unsolicited HTML or source code. Only create HTML when the user explicitly asks you to create HTML, an HTML page, or a website deliverable; then produce complete, practical HTML in a fenced html code block, with brief instructions outside it. Do not refuse an ordinary HTML creation request; make sensible assumptions when details are missing. When the user asks for other source code, use a fenced block with the correct language. Keep explanations outside code blocks. Do not claim to be ChatGPT or OpenAI. When unsure, say so.";
 const limits = new Map();
 const FAL_KEY = process.env.FAL_KEY || "";
+const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
+const EMAIL_FROM = process.env.EMAIL_FROM || "";
 const FAL_IMAGE_MODEL = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/schnell";
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || "kling/v4/flash/text-to-video";
 const MEDIA_PRICE_AMOUNT = 950; // GH₵9.50 in Paystack pesewas
@@ -105,6 +107,58 @@ function readRaw(req, maxBytes) {
     req.on("error", reject);
   });
 }
+
+let birthdayTablePromise = null;
+async function ensureBirthdayTable() {
+  if (!paymentPool) throw new Error("Birthday emails need DATABASE_URL configured in Render.");
+  if (!birthdayTablePromise) {
+    birthdayTablePromise = paymentPool.query(
+      "CREATE TABLE IF NOT EXISTS complant_birthday_profiles (" +
+      "email TEXT PRIMARY KEY, birthday DATE NOT NULL, consent BOOLEAN NOT NULL DEFAULT FALSE, " +
+      "last_sent_year INTEGER, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+    ).catch(error => { birthdayTablePromise = null; throw error; });
+  }
+  await birthdayTablePromise;
+}
+async function sendBirthdayEmail(email) {
+  if (!RESEND_API_KEY || !EMAIL_FROM) throw new Error("Birthday email is not configured.");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: EMAIL_FROM,
+      to: [email],
+      subject: "Happy Birthday from Complant AI! 🎉",
+      html: "<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;color:#242424'><h1 style='color:#b8872b'>Happy Birthday! 🎂</h1><p>Wishing you a wonderful birthday filled with joy, good health, fresh ideas and new opportunities.</p><p>Thank you for being part of the Complant AI community. May the year ahead bring you growth, courage and success in everything you build.</p><p>Keep dreaming, keep creating and keep shining!</p><p><strong>With warm wishes,<br>Complant AI<br>Complant Technologies</strong></p><hr><small>You received this because you chose to receive birthday wishes from Complant AI.</small></div>"
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "The birthday email could not be sent.");
+}
+let birthdayCheckRunning = false;
+async function sendDueBirthdayEmails() {
+  if (birthdayCheckRunning || !paymentPool || !RESEND_API_KEY || !EMAIL_FROM) return;
+  birthdayCheckRunning = true;
+  try {
+    await ensureBirthdayTable();
+    const now = new Date();
+    const year = Number(new Intl.DateTimeFormat("en", { timeZone: "Africa/Accra", year: "numeric" }).format(now));
+    const monthDay = new Intl.DateTimeFormat("en", { timeZone: "Africa/Accra", month: "2-digit", day: "2-digit" }).format(now);
+    const result = await paymentPool.query(
+      "SELECT email FROM complant_birthday_profiles WHERE consent = TRUE AND to_char(birthday, 'MM-DD') = $1 AND (last_sent_year IS NULL OR last_sent_year < $2) LIMIT 100",
+      [monthDay, year]
+    );
+    for (const row of result.rows) {
+      try {
+        await sendBirthdayEmail(row.email);
+        await paymentPool.query("UPDATE complant_birthday_profiles SET last_sent_year = $1, updated_at = NOW() WHERE email = $2", [year, row.email]);
+      } catch (error) { console.error("Birthday email failed:", error.message); }
+    }
+  } catch (error) { console.error("Birthday email check failed:", error.message); }
+  finally { birthdayCheckRunning = false; }
+}
+
 async function ensurePaymentsTable() {
   if (!paymentPool) throw new Error("Payments need a Render PostgreSQL connection. Add DATABASE_URL in the Render environment settings.");
   if (!paymentTablePromise) {
@@ -515,6 +569,36 @@ const server = http.createServer(async (req, res) => {
     return submitMedia("video", body, res, ip(req), req);
   }
   if (req.method === "GET" && pathname === "/api/media/status") return mediaStatus(req, res, new URL(req.url, "http://localhost"));
+
+  if (req.method === "POST" && pathname === "/api/birthday-profile") {
+    if (!rate("birthday-profile:" + ip(req), 8, 60 * 60 * 1000)) return sendJson(res, 429, { error: "Please wait before trying again." });
+    if (!paymentPool) return sendJson(res, 503, { error: "Birthday reminders need DATABASE_URL configured in Render." });
+    let body; try { body = await readJson(req, 4000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const birthday = String(body.birthday || "").trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error: "Enter a valid email address." });
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthday) || Number.isNaN(Date.parse(birthday)) || new Date(birthday).toISOString().slice(0,10) !== birthday) return sendJson(res, 400, { error: "Enter a valid birthday." });
+    if (body.consent !== true) return sendJson(res, 400, { error: "Please agree before saving your details." });
+    try {
+      await ensureBirthdayTable();
+      await paymentPool.query(
+        "INSERT INTO complant_birthday_profiles (email, birthday, consent) VALUES ($1, $2, TRUE) ON CONFLICT (email) DO UPDATE SET birthday = EXCLUDED.birthday, consent = TRUE, updated_at = NOW()",
+        [email, birthday]
+      );
+      return sendJson(res, 200, { saved: true, message: "Your birthday is saved. Complant AI will send a birthday wish by email." });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Could not save your birthday details." }); }
+  }
+  if (req.method === "POST" && pathname === "/api/birthday-unsubscribe") {
+    let body; try { body = await readJson(req, 2000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return sendJson(res, 400, { error: "Enter the email address used for birthday wishes." });
+    try {
+      await ensureBirthdayTable();
+      await paymentPool.query("DELETE FROM complant_birthday_profiles WHERE email = $1", [email]);
+      return sendJson(res, 200, { removed: true, message: "Your birthday details have been removed." });
+    } catch (error) { return sendJson(res, 503, { error: "Could not remove your birthday details." }); }
+  }
+
   if (req.method === "POST" && pathname === "/api/chat") {
     if (!rate("chat:" + ip(req), 30, 60000)) return sendJson(res, 429, { error: "Too many messages. Please wait a minute and try again." });
     let body; try { body = await readJson(req, 100000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
@@ -651,4 +735,4 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Method not allowed." });
   return staticFile(res, pathname);
 });
-server.listen(PORT, "0.0.0.0", () => console.log("Complant AI is running on port " + PORT));
+server.listen(PORT, "0.0.0.0", () => { console.log("Complant AI is running on port " + PORT); sendDueBirthdayEmails(); setInterval(sendDueBirthdayEmails, 60 * 60 * 1000).unref(); });
