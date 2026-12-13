@@ -219,7 +219,17 @@ body:after{content:"";position:fixed;z-index:19;pointer-events:none;inset:-24px 
 <section class="view active" id="chatView">
 <div class="scroll" id="scroll"><div class="inner">
 <div class="welcome" id="welcome"><div class="welcome-logo">C</div><div class="welcome-kicker">YOUR PERSONAL AI ASSISTANT</div><h1 id="welcomeHeading">Welcome to <span>Complant AI</span></h1><p id="welcomeDescription">Your AI assistant for learning, coding, business, technology, robotics and everyday questions. Type or speak to get started.</p>
-<div id="kindMessageCard" style="width:min(100%,620px);margin:8px auto 22px;padding:18px 20px;border:1px solid #b88b3b66;border-radius:18px;background:linear-gradient(135deg,#211b15ee,#111827ee);text-align:left;box-shadow:0 12px 34px #0003"><div style="font-size:11px;letter-spacing:1.8px;color:#e5bd68;font-weight:800;margin-bottom:8px">✦ A LITTLE ENCOURAGEMENT FROM COMPLANT AI</div><div id="kindMessageText" aria-live="polite" style="font-size:15px;line-height:1.65;color:#fff3d8">You have ideas worth pursuing and the ability to take the next step. Keep going — your progress matters.</div><button id="anotherKindMessage" type="button" style="margin-top:13px;border:1px solid #c9a34e;border-radius:999px;padding:8px 14px;background:#c9a34e18;color:#f4d58d;font-weight:700;cursor:pointer">Send me another nice message ✨</button></div>
+<div id="kindMessageCard" style="width:min(100%,620px);margin:8px auto 22px;padding:18px 20px;border:1px solid #b88b3b66;border-radius:18px;background:linear-gradient(135deg,#211b15ee,#111827ee);text-align:left;box-shadow:0 12px 34px #0003"><div style="font-size:11px;letter-spacing:1.8px;color:#e5bd68;font-weight:800;margin-bottom:8px">✦ A LITTLE ENCOURAGEMENT FROM COMPLANT AI</div><div id="kindMessageText" aria-live="polite" style="font-size:15px;line-height:1.65;color:#fff3d8">You have ideas worth pursuing and the ability to take the next step. Keep going — your progress matters.</div><form id="birthdayProfileForm" style="margin-top:18px;padding-top:15px;border-top:1px solid #c9a34e44">
+ <div style="font-size:13px;font-weight:700;color:#f4d58d;margin-bottom:9px">🎂 Get a birthday letter from Complant AI</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+  <label style="font-size:12px;color:#e7d8c1">Email address<input id="birthdayEmail" type="email" autocomplete="email" required placeholder="you@example.com" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;border:1px solid #65533c;background:#111827;color:white"></label>
+  <label style="font-size:12px;color:#e7d8c1">Your birthday<input id="birthdayDate" type="date" required style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;border:1px solid #65533c;background:#111827;color:white"></label>
+ </div>
+ <label style="display:flex;gap:8px;align-items:flex-start;margin-top:11px;font-size:11px;color:#d6c8b3"><input id="birthdayConsent" type="checkbox" required style="margin-top:2px">I agree that Complant AI may securely store my email and birthday and send me one birthday email each year. I understand I can ask to have my details removed.</label>
+ <button type="submit" style="margin-top:11px;border:1px solid #c9a34e;border-radius:999px;padding:9px 15px;background:#c9a34e;color:#211b15;font-weight:700">Save birthday details</button>
+ <div id="birthdayProfileStatus" role="status" style="font-size:12px;margin-top:8px;color:#f4d58d"></div>
+ <div style="font-size:10px;color:#a99a87;margin-top:7px">We only use this information for birthday wishes. Complant AI does not access or read your inbox.</div>
+</form></div>
 <div class="suggestions">
 <button data-prompt="Help me build a mobile app from the beginning."><b>Build an app</b><span>Plan and create an application</span></button>
 <button data-prompt="Explain artificial intelligence in simple words."><b>Learn about AI</b><span>Understand technology clearly</span></button>
@@ -471,28 +481,44 @@ function addMessageText(container,text){var block=document.createElement("div");
 function makeHtmlPreviewSource(code){var policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; font-src data:; connect-src \'none\'; form-action \'none\'; object-src \'none\'; base-uri \'none\'">';var source=String(code||"");if(/<head\b/i.test(source)){return source.replace(/<head\b[^>]*>/i,function(head){return head+policy})}if(/<html\b/i.test(source)){return source.replace(/<html\b[^>]*>/i,function(html){return html+"<head>"+policy+"</head>"})}return "<!doctype html><html><head>"+policy+"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body>"+source+"<script>
 (function(){
  var notes=[
-  "You have ideas worth pursuing and the ability to take the next step. Keep going — your progress matters.",
-  "You are learning, growing and building something meaningful. Be proud of how far you have come.",
-  "One small step today can bring you closer to a big dream tomorrow. Believe in your effort.",
-  "Your creativity has value. Keep asking questions, keep learning and keep creating.",
-  "Do not let a difficult moment make you doubt your potential. You can pause, learn and try again.",
-  "You do not have to do everything at once. Take it one step at a time — you are making progress.",
-  "Your dream for Complant Technologies deserves patience, courage and consistent action. Keep building!",
-  "May your day bring fresh ideas, peace of mind and good opportunities. Keep shining.",
-  "You are capable of learning difficult things. Every challenge is another chance to become stronger.",
-  "Celebrate your progress, even when it feels small. Every great achievement begins somewhere."
+  "A fresh idea could be waiting for you. Open Complant AI and let's turn it into something real.",
+  "Your next breakthrough might begin with one question. Come explore, learn and create with Complant AI.",
+  "Keep building your dreams. Complant AI is here to help you plan, code, learn and make progress.",
+  "You have not run out of possibilities. Come back and discover what you can create today.",
+  "Small steps become big achievements. Let's take your next step together with Complant AI.",
+  "Have a question, an idea or a project? Complant AI is ready when you are.",
+  "Your creativity deserves a place to grow. Come and build something with Complant AI today.",
+  "Every day is a new chance to learn something useful. Let's make today count."
  ];
  var output=document.getElementById("kindMessageText");
- var button=document.getElementById("anotherKindMessage");
- if(!output||!button)return;
- var day=Math.floor(Date.now()/86400000);
- var index=day%notes.length;
- output.textContent=notes[index];
- button.addEventListener("click",function(){
-  var next=Math.floor(Math.random()*notes.length);
-  if(notes.length>1&&next===index)next=(next+1)%notes.length;
-  index=next;
+ if(output){
+  var day=Math.floor(Date.now()/86400000);
+  var index=day%notes.length;
   output.textContent=notes[index];
+  window.setInterval(function(){
+   index=(index+1)%notes.length;
+   output.textContent=notes[index];
+  },20000);
+ }
+ var form=document.getElementById("birthdayProfileForm");
+ if(form)form.addEventListener("submit",async function(event){
+  event.preventDefault();
+  var status=document.getElementById("birthdayProfileStatus");
+  var button=form.querySelector('button[type="submit"]');
+  status.textContent="Saving your birthday details…";
+  button.disabled=true;
+  try{
+   var response=await fetch("/api/birthday-profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    email:document.getElementById("birthdayEmail").value,
+    birthday:document.getElementById("birthdayDate").value,
+    consent:document.getElementById("birthdayConsent").checked
+   })});
+   var result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Could not save your details.");
+   status.textContent="✓ "+result.message;
+   form.reset();
+  }catch(error){status.textContent=error.message+" If this continues, birthday email setup may not be complete yet.";}
+  finally{button.disabled=false;}
  });
 })();
 </script>
